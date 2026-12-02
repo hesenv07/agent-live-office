@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="az">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#e6e0d6">
+  <title>Napoleon HQ</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M4 40c8-18 20-26 28-26s20 8 28 26c-9-4-18-6-28-6S13 36 4 40z' fill='%231d2740'/%3E%3Ccircle cx='32' cy='26' r='5' fill='%23ffd36b'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/css/style.css">
+  <script type="importmap">
+    { "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/" } }
+  </script>
+</head>
+<body class="roster-open">
+  <div id="app"></div>
+
+  <header id="brand">
+    <svg viewBox="0 0 64 40" aria-hidden="true"><path d="M2 34C10 14 22 4 32 4s22 10 30 30c-10-5-19-7-30-7S12 29 2 34z" fill="#1d2740"/><path d="M8 31c8-3 16-4 24-4s16 1 24 4" stroke="#d6aa45" stroke-width="2.5" fill="none"/><circle cx="32" cy="17" r="5" fill="#ffd36b"/><circle cx="32" cy="17" r="2.2" fill="#ef3340"/></svg>
+    <div>
+      <h1>Napoleon HQ</h1>
+      <p><span id="conn"><i></i><span>Qoşulur…</span></span> · <span id="clock">--:--</span></p>
+    </div>
+  </header>
+
+  <div id="kpis">
+    <div class="kpi main"><b id="k-active">0</b><span>indi işləyir</span></div>
+    <div class="kpi"><b id="k-today">0</b><span>bu gün</span></div>
+    <div class="kpi"><b id="k-runs">0</b><span>run</span></div>
+    <div class="kpi" id="kpi-wait"><b id="k-wait">0</b><span>gözləyir</span></div>
+  </div>
+
+  <div id="stop" hidden></div>
+
+  <aside id="roster">
+    <div class="title">Komanda</div>
+    <div class="list"></div>
+  </aside>
+
+  <aside id="feed">
+    <div class="title"><i></i>Canlı lent <small>son 50 hadisə</small></div>
+    <div class="items"></div>
+  </aside>
+  <button id="ticker"><i></i><span class="tx">Canlı lent</span></button>
+
+  <aside id="panel" aria-live="polite">
+    <div class="grip"><i></i></div>
+    <button class="close" aria-label="Bağla">×</button>
+    <div class="body"></div>
+  </aside>
+
+  <div id="dock">
+    <button id="btn-roster" title="Komanda siyahısı">☰ <span>Komanda</span></button>
+    <button id="btn-jump" title="Otağa keç (1–9)" aria-haspopup="true" aria-expanded="false">◎ <span>Otaqlar</span></button>
+    <button id="btn-cinema" title="Kino kamera">◐ <span>Kino</span></button>
+    <button id="btn-home" title="Ümumi görünüş">⌂ <span>Ümumi</span></button>
+    <button id="btn-quality" title="Qrafika keyfiyyəti">✦ <span>Yüksək</span></button>
+    <button id="btn-labels" title="Etiketlər">Aa <span>Etiketlər</span></button>
+  </div>
+
+  <div id="jump" role="menu" hidden><div class="title">Otağa uç</div><div class="items"></div></div>
+
+  <div id="nav" aria-label="Kamera idarəsi">
+    <button data-nav="in" title="Yaxınlaşdır (+)">+</button>
+    <button data-nav="out" title="Uzaqlaşdır (−)">−</button>
+    <button data-nav="left" title="Sola fırlat (Q)">⟲</button>
+    <button data-nav="right" title="Sağa fırlat (E)">⟳</button>
+    <button data-nav="reset" title="Görünüşü sıfırla (R)">⌖</button>
+  </div>
+
+  <div id="legend">
+    <span><i style="background:#3BE38B"></i>işləyir</span>
+    <span><i style="background:#FFB020"></i>icazə gözləyir</span>
+    <span><i style="background:#9AA6BF"></i>boşdadır</span>
+    <span><i style="background:#6C7AA0"></i>yatır</span>
+    <em>Sürüşdür / WASD: hərəkət · Sağ düymə / Q E: fırlat · Scroll: zoom · Klik: salam + məlumat · 2× klik: uç</em>
+  </div>
+
+  <div id="loader"><div><svg viewBox="0 0 64 40"><path d="M2 34C10 14 22 4 32 4s22 10 30 30c-10-5-19-7-30-7S12 29 2 34z" fill="#1d2740"/><circle cx="32" cy="17" r="5" fill="#ffd36b"/></svg><p>Ofis açılır…</p><div class="bar"><i></i></div></div></div>
+
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>

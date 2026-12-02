@@ -1,0 +1,15 @@
+{
+  "name": "Napoleon HQ",
+  "companyDir": "~/my-agent-company",
+  "timezone": "Europe/Paris",
+  "location": { "lat": 48.86, "lon": 2.35 },
+  "founder": { "name": "Ada", "title": "Founder · CEO" },
+  "secretary": { "name": "Sofia" },
+  "watchCwds": ["~/Desktop"],
+  "watchPrefixes": ["~/projects"],
+  "deptRules": [
+    { "match": "/my-game/", "dept": "games" }
+  ],
+  "gameDir": null,
+  "decor": { "flags": ["napoleon"], "portrait": null }
+}

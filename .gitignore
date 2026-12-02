@@ -1,0 +1,10 @@
+node_modules/
+.DS_Store
+logs/
+# şəxsi ayarlar və yalnız lokal şəkillər (portret və s.)
+office.config.json
+public/img/local/
+# ağır media: ekran görüntüləri və tanıtım videoları
+screenshots/
+releases/
+test-results/
