@@ -1,5 +1,5 @@
-// Napoleon HQ — giriş nöqtəsi: səhnə + ofis + personajlar + lent + UI + SSE.
-// Qeyd: brauzer yalnız lokal serverdən oxuyur; heç bir LLM çağırılmır.
+// Napoleon HQ — entry point: scene + office + characters + feed + UI + SSE.
+// Note: the browser only reads from the local server; no LLM is ever called.
 import * as THREE from 'three';
 import { Stage } from './scene.js';
 import { preload } from './assets.js';
@@ -37,7 +37,7 @@ const ui = new UI({
   cleared: () => { if (selected) selected.selected = false; selected = null; },
 });
 
-// Otaq menyusu / 1–9 düymələri: hər otağa, CEO masasına, mətbəxə, WC-yə, lobbiyə uç
+// Room menu / keys 1–9: fly to any room, the CEO desk, the kitchen, the WC, the lobby
 function jumpTo(key) {
   if (key === 'ceo') { const s = founderSeat(); stage.focus({ x: s.desk.x + 0.4, z: s.desk.z - 0.2 }, 11, 0.9); return; }
   const P = PLACES[key];
@@ -47,9 +47,9 @@ function jumpTo(key) {
 function refreshJump() {
   const order = Object.values(ROOMS).sort((a, b) => a.col - b.col || (a.row === 'back' ? -1 : 1));
   ui.setJumpItems([
-    { key: 'ceo', name: `CEO taxtı (${OFFICE.founder.name})`, color: '#d9ad45' },
+    { key: 'ceo', name: `CEO throne (${OFFICE.founder.name})`, color: '#d9ad45' },
     ...order.map((r) => ({ key: r.key, name: DEPT[r.key]?.name || r.key, color: DEPT[r.key]?.color || '#fff' })),
-    { key: 'kitchen', name: 'Mətbəx', color: '#e9a23b' }, { key: 'gameroom', name: 'Oyun guşəsi (TV)', color: '#9D7BFF' }, { key: 'wc', name: 'WC', color: '#5b9bff' }, { key: 'lobby', name: 'Lobbi / giriş', color: '#c9b08a' },
+    { key: 'kitchen', name: 'Kitchen', color: '#e9a23b' }, { key: 'gameroom', name: 'Game corner (TV)', color: '#9D7BFF' }, { key: 'wc', name: 'WC', color: '#5b9bff' }, { key: 'lobby', name: 'Lobby / entrance', color: '#c9b08a' },
   ]);
 }
 
@@ -87,7 +87,7 @@ function pick(ev) {
   if (hitR) return hitR.object.userData.wallboard ? { kpi: true, point: hitR.point } : { room: hitR.object.userData.room, point: hitR.point };
   return null;
 }
-// 2× klik / 2× toxunuş: adama və ya otağa uç; boş yerdə həmin nöqtəyə yaxınlaş
+// double-click / double-tap: fly to a person or room; on empty floor, zoom towards that point
 const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); const gp = new THREE.Vector3();
 function flyAt(ev) {
   const p = pick(ev);
@@ -111,7 +111,7 @@ canvas.addEventListener('pointerup', (e) => {
   if (!down) return;
   const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y); down = null;
   if (moved > 6 || e.button > 0) return;
-  if (e.pointerType === 'touch') { // mobil: 2× toxunuş = uç
+  if (e.pointerType === 'touch') { // mobile: double-tap = fly
     const now = performance.now();
     if (lastTap && now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) { lastTap = null; flyAt(e); return; }
     lastTap = { t: now, x: e.clientX, y: e.clientY };
@@ -123,7 +123,7 @@ canvas.addEventListener('pointerup', (e) => {
   else ui.close();
 });
 
-// --- Gün / gecə (ofisin saat qurşağı) ---
+// --- Day / night (office time zone) ---
 function applyDaylight() {
   const d = daylight(new Date(), params.has('hour') ? Number(params.get('hour')) : null);
   stage.setDaylight(d.k); office.setDaylight(d.k, d.hour);
@@ -163,11 +163,11 @@ function connect() {
 }
 ui.onFeedClick = (aid) => { const c = mgr.chars.get(aid); if (c) selectAgent(aid, true); };
 
-// --- Etiketlər üst-üstə düşməsin ---
-// v4 düzəliş: əvvəl yalnız ad "pill"-i ölçülürdü; işləyən agentin alət balonu (bubble) yuxarıdakı
-// etiketin adını örtürdü → canlı agentlərin adları görünmürdü. İndi bütün etiket (balon + ad) bir qutudur.
+// --- Keep labels from overlapping ---
+// v4 fix: previously only the name "pill" was measured; a working agent's tool bubble covered the name of
+// the label above it → live agents' names were hidden. Now the whole label (bubble + name) is one box.
 const _items = [];
-const MAX_LIFT = 110; // px: bundan yuxarı itələmirik (etiket personajdan qopmasın)
+const MAX_LIFT = 110; // px: never push higher than this (so the label stays attached to the character)
 function declutter() {
   const items = _items; items.length = 0;
   for (const c of mgr.chars.values()) {
@@ -176,7 +176,7 @@ function declutter() {
     if (!n.width) continue;
     const dy0 = c._dy || 0;
     const it = { c, x: n.left - 3, y: n.top - dy0 - 2, w: n.width + 6, h: n.height + 4, by: 0 };
-    if (c.bubbleEl.classList.contains('show')) { // balon adın üstündədir: tam qutu
+    if (c.bubbleEl.classList.contains('show')) { // the bubble sits above the name: full box
       const b = c.bubbleEl.getBoundingClientRect();
       if (b.width) { const x0 = Math.min(it.x, b.left - 3), x1 = Math.max(it.x + it.w, b.right + 3); it.by = it.y - (b.top - dy0 - 2); it.x = x0; it.w = x1 - x0; }
     }
@@ -186,7 +186,7 @@ function declutter() {
   const placed = [];
   const hitAt = (x, y, w, h) => { for (const p of placed) if (x < p.x + p.w && x + w > p.x && y < p.y + p.h && y + h > p.y) return p; return null; };
   for (const it of items) {
-    // 1) tam etiket (balon + ad) yerində sığırsa — dəyişmə; 2) yoxsa balonu gizlət (ad qalır) və lazım olsa yuxarı qaldır
+    // 1) if the full label (bubble + name) fits in place — leave it; 2) otherwise hide the bubble (name stays) and lift it if needed
     let compact = false, dy = 0;
     if (it.by && hitAt(it.x, it.y - it.by, it.w, it.h + it.by)) compact = true;
     const top = compact || !it.by ? it.y : it.y - it.by, hh = compact || !it.by ? it.h : it.h + it.by;
@@ -205,16 +205,16 @@ function declutter() {
 }
 setInterval(declutter, 200);
 
-// --- Yükləmə ---
+// --- Loading ---
 const bar = document.querySelector('#loader .bar i');
 await preload((p) => { bar.style.width = `${Math.round(p * 100)}%`; });
-try { apply(await (await fetch('/api/state')).json()); } catch (e) { console.warn('state alınmadı', e); }
+try { apply(await (await fetch('/api/state')).json()); } catch (e) { console.warn('failed to fetch state', e); }
 connect();
 setInterval(() => { if (state && office.wallCanvas) { drawWallboard(office.wallCanvas, state); office.wallTex.needsUpdate = true; } }, 30000);
 setInterval(applyDaylight, 60000);
 document.getElementById('loader').classList.add('done');
 
-// --- Dövr ---
+// --- Loop ---
 const timer = new THREE.Timer();
 let fpsAcc = 0, fpsN = 0, frameMs = 0;
 function loop() {

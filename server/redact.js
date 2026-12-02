@@ -1,4 +1,4 @@
-// Brauzerə gedən hər mətn buradan keçir: qısaldılır, secret-ə oxşayan hər şey gizlədilir.
+// All text sent to the browser passes through here: shortened, and anything that looks like a secret is masked.
 import os from 'node:os';
 
 const HOME = os.homedir();
@@ -14,8 +14,8 @@ const PATTERNS = [
   /eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{5,}/g, // JWT
   /(bearer|authorization)[:\s]+\S+/gi,
   /\b(api[_-]?key|token|secret|password|passwd|pwd|auth|oauth[_-]?token|access[_-]?key)\b\s*[=:]\s*\S+/gi,
-  /\b[A-Fa-f0-9]{32,}\b/g,                       // uzun hex
-  /\b[A-Za-z0-9+/_-]{40,}={0,2}/g,               // uzun base64-ə oxşar
+  /\b[A-Fa-f0-9]{32,}\b/g,                       // long hex
+  /\b[A-Za-z0-9+/_-]{40,}={0,2}/g,               // long base64-like
 ];
 
 export function redact(s) {
@@ -33,14 +33,14 @@ export function short(s, n = 80) {
   return t.length > n ? t.slice(0, n - 1) + '…' : t;
 }
 
-// Fayl yolu: yalnız son 2 hissə, məzmun heç vaxt.
+// File path: last 2 segments only, never contents.
 export function shortPath(p) {
   if (!p) return '';
   const parts = String(p).split('/').filter(Boolean);
   return short(parts.slice(-2).join('/'), 60);
 }
 
-// tool_use → qısa izah (heç vaxt fayl məzmunu yox)
+// tool_use → short summary (never file contents)
 export function toolSummary(name, input = {}) {
   try {
     switch (name) {
@@ -54,7 +54,7 @@ export function toolSummary(name, input = {}) {
       }
       case 'WebSearch': return short(input.query);
       case 'Agent': case 'Task': return short(input.description || input.subagent_type);
-      case 'TodoWrite': return 'tapşırıq siyahısı';
+      case 'TodoWrite': return 'task list';
       case 'Skill': return short(input.skill || input.command);
       default: return short(input.description || input.query || input.url || '', 60);
     }

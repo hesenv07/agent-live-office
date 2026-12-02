@@ -1,4 +1,4 @@
-// Playwright ilə ekran görüntüləri: desktop 1440x900 + mobil 390x844 → screenshots/
+// Screenshots with Playwright: desktop 1440x900 + mobile 390x844 → screenshots/
 import { chromium, devices } from 'playwright';
 import fs from 'node:fs';
 const url = (process.env.HQ_URL || 'http://127.0.0.1:4242/') + (process.env.HOUR ? `?hour=${process.env.HOUR}` : '');

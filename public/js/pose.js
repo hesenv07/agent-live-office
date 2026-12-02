@@ -1,15 +1,15 @@
-// Prosedural poza: rig-dən asılı olmayan "bone aim". Oturma, yazma, yatma.
-// İstiqamətlər personajın lokal fəzasındadır (+z irəli, +x personajın solu, +y yuxarı).
+// Procedural pose: rig-independent "bone aim". Sitting, typing, sleeping.
+// Directions are in the character's local space (+z forward, +x character's left, +y up).
 import * as THREE from 'three';
 
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3();
 const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), qI = new THREE.Quaternion();
-// L() üçün vektor hovuzu: kadr başına yeni obyekt yaratmırıq (aim() istiqaməti dərhal kopyalayır)
+// Vector pool for L(): no new objects per frame (aim() copies the direction immediately)
 const POOL = Array.from({ length: 64 }, () => new THREE.Vector3()); let pi = 0;
 
 export function findBones(root) {
   const b = {};
-  root.traverse((o) => { b[o.name.replace(/\./g, '')] = o; }); // GLTFLoader '.'-ni silir
+  root.traverse((o) => { b[o.name.replace(/\./g, '')] = o; }); // GLTFLoader strips '.'
   const pick = (...names) => names.map((n) => b[n.replace(/\./g, '')]).find(Boolean);
   return {
     hips: pick('Hips'), torso: pick('Torso'), chest: pick('Chest', 'Torso'), neck: pick('Neck'), head: pick('Head'),
@@ -21,7 +21,7 @@ export function findBones(root) {
   };
 }
 
-// bone-u child-a doğru istiqaməti dirWorld olacaq şəkildə fırlat (weight 0..1)
+// rotate bone so its direction toward child becomes dirWorld (weight 0..1)
 export function aim(bone, child, dirWorld, weight = 1) {
   if (!bone || !child || weight <= 0) return;
   bone.getWorldPosition(v1);
@@ -38,19 +38,19 @@ export function aim(bone, child, dirWorld, weight = 1) {
 const firstChildBone = (b) => b && b.children.find((c) => c.isBone || c.type === 'Bone' || c.children.length || /_end$/.test(c.name));
 
 /**
- * pose: { sit, type, sleep, rest, sip } oturma çəkiləri + { wave, carry, brew, mop, sweep } ayaq üstə çəkilər (0..1),
- * t – vaxt (san), rootQ – personajın dünya quaternion-u
+ * pose: { sit, type, sleep, rest, sip } sitting weights + { wave, carry, brew, mop, sweep } standing weights (0..1),
+ * t – time (s), rootQ – character's world quaternion
  */
 export function applyPose(B, w, t, rootQ, phase = 0, waiting = false) {
   const L = (x, y, z) => POOL[pi++ & 63].set(x, y, z).applyQuaternion(rootQ);
   const sit = w.sit || 0;
   if (sit > 0.001) {
-    // Ayaqlar: bud irəli, baldır aşağı
+    // Legs: thighs forward, shins down
     aim(B.upperLegL, B.lowerLegL, L(0.08, -0.08, 1), sit);
     aim(B.upperLegR, B.lowerLegR, L(-0.08, -0.08, 1), sit);
     aim(B.lowerLegL, B.lowerLegLEnd || firstChildBone(B.lowerLegL), L(0.02, -1, 0.12), sit);
     aim(B.lowerLegR, B.lowerLegREnd || firstChildBone(B.lowerLegR), L(-0.02, -1, 0.12), sit);
-    // IK ayaq sümükləri (Root altında) baldırın ucuna köçür
+    // IK foot bones (under Root) move to the shin tip
     for (const [foot, end] of [[B.footL, B.lowerLegLEnd], [B.footR, B.lowerLegREnd]]) {
       if (!foot || !end) continue;
       if (isDescendant(foot, B.lowerLegL) || isDescendant(foot, B.lowerLegR)) continue;
@@ -73,7 +73,7 @@ export function applyPose(B, w, t, rootQ, phase = 0, waiting = false) {
     aim(B.lowerArmR, B.handR, L(1, 0.05, 0.25), sleep);
   }
   if (type > 0.001) {
-    // aktiv yazma: gövdə irəli, əllər sürətli, baş monitora
+    // active typing: torso forward, fast hands, head to monitor
     const k = 15 + phase;
     const a = Math.sin(t * k) * 0.14, b = Math.sin(t * k * 1.13 + 2.1) * 0.14;
     aim(B.chest || B.torso, B.neck, L(0, 1, 0.32 + Math.sin(t * 2.2 + phase) * 0.04), type * 0.8);
@@ -84,9 +84,9 @@ export function applyPose(B, w, t, rootQ, phase = 0, waiting = false) {
     aim(B.neck, B.head, L(Math.sin(t * 0.9 + phase) * 0.08, 1, 0.22 + Math.sin(t * 5 + phase) * 0.03), type * 0.7);
   }
   if (rest > 0.001) {
-    // rahat oturma: arxaya söykənib, əllər dizdə, baş ətrafa baxır
+    // relaxed sitting: leaning back, hands on knees, head looks around
     aim(B.chest || B.torso, B.neck, L(0, 1, -0.12), rest * 0.7);
-    // qollar rahat: dirsəklər bədən yanında, qollar masanın kənarına/dizə
+    // relaxed arms: elbows at sides, forearms to desk edge/knees
     aim(B.upperArmL, B.lowerArmL, L(0.12, -0.92, 0.38), rest);
     aim(B.upperArmR, B.lowerArmR, L(-0.12, -0.92, 0.38), rest);
     aim(B.lowerArmL, B.handL, L(-0.22, -0.45, 1), rest);
@@ -100,10 +100,10 @@ export function applyPose(B, w, t, rootQ, phase = 0, waiting = false) {
     aim(B.lowerArmR, B.handR, L(0.45, 0.85, 0.2), sip);
     aim(B.neck, B.head, L(0, 1, -0.15), sip * 0.6);
   }
-  // --- ayaq üstə (və ya oturaraq) pozalar ---
+  // --- standing (or seated) poses ---
   const mop = w.mop || 0;
   if (mop > 0.001) {
-    // döşəmə silmək: gövdə bir az əyilir, iki əl şvabranın sapında, sap sağa-sola gedir
+    // mopping: torso leans a bit, both hands on the mop handle, handle sways left-right
     const sw = w.sweep || 0;
     aim(B.chest || B.torso, B.neck, L(0, 1, 0.28), mop * 0.8);
     aim(B.upperArmL, B.lowerArmL, L(0.16 + sw * 0.15, -0.72, 0.62), mop);
@@ -114,7 +114,7 @@ export function applyPose(B, w, t, rootQ, phase = 0, waiting = false) {
   }
   const brew = w.brew || 0;
   if (brew > 0.001) {
-    // piştaxtada çay/kofe hazırlayır: iki əl qabaqda, xırda hərəkətlər, baş aşağı
+    // making tea/coffee at the counter: both hands in front, small movements, head down
     const a = Math.sin(t * 3.1 + phase) * 0.12, b = Math.sin(t * 2.3 + phase * 2) * 0.12;
     aim(B.upperArmL, B.lowerArmL, L(0.2, -0.6, 0.75), brew);
     aim(B.upperArmR, B.lowerArmR, L(-0.2, -0.6, 0.75), brew);
@@ -124,13 +124,13 @@ export function applyPose(B, w, t, rootQ, phase = 0, waiting = false) {
   }
   const carry = w.carry || 0;
   if (carry > 0.001) {
-    // fincan sağ əldə, qabaqda
+    // cup in right hand, in front
     aim(B.upperArmR, B.lowerArmR, L(-0.18, -0.92, 0.3), carry);
     aim(B.lowerArmR, B.handR, L(0.2, 0.35, 1), carry);
   }
   const wash = w.wash || 0;
   if (wash > 0.001) {
-    // lavaboda əl yuma: iki əl qabaqda aşağıda, bir-birinə sürtülür, baş aşağı
+    // washing hands at the sink: both hands low in front, rubbing together, head down
     const a = Math.sin(t * 9 + phase) * 0.14;
     aim(B.chest || B.torso, B.neck, L(0, 1, 0.22), wash * 0.7);
     aim(B.upperArmL, B.lowerArmL, L(0.12, -0.9, 0.42), wash);
@@ -141,7 +141,7 @@ export function applyPose(B, w, t, rootQ, phase = 0, waiting = false) {
   }
   const pad = (w.pad || 0) * sit;
   if (pad > 0.001) {
-    // oyun pultu: dirsəklər bədən yanında, ön qollar mərkəzə, əllər qarın qabağında; baş TV-yə
+    // game controller: elbows at sides, forearms to center, hands in front of belly; head to TV
     const k = 6 + phase, a = Math.sin(t * k) * 0.05, b = Math.sin(t * k * 1.3 + 1.7) * 0.05, lean = Math.sin(t * 0.7 + phase) * 0.06;
     aim(B.chest || B.torso, B.neck, L(lean * 0.5, 1, 0.16 + lean), pad * 0.7);
     aim(B.upperArmL, B.lowerArmL, L(0.16, -0.85, 0.5), pad);
@@ -152,7 +152,7 @@ export function applyPose(B, w, t, rootQ, phase = 0, waiting = false) {
   }
   const groan = (w.groan || 0) * sit;
   if (groan > 0.001) {
-    // uduzan tərəf: əllər başda, baş aşağı
+    // losing side: hands on head, head down
     aim(B.chest || B.torso, B.neck, L(0, 1, 0.35), groan * 0.8);
     aim(B.upperArmL, B.lowerArmL, L(0.55, 0.5, 0.6), groan);
     aim(B.upperArmR, B.lowerArmR, L(-0.55, 0.5, 0.6), groan);
@@ -162,7 +162,7 @@ export function applyPose(B, w, t, rootQ, phase = 0, waiting = false) {
   }
   const cheer = w.cheer || 0;
   if (cheer > 0.001) {
-    // QOL! əllər yuxarı, yumruqlar silkələnir, baş yuxarı
+    // GOAL! hands up, fists pumping, head up
     const pump = Math.sin(t * 12) * 0.25;
     aim(B.chest || B.torso, B.neck, L(0, 1, -0.12), cheer * 0.7);
     aim(B.upperArmL, B.lowerArmL, L(0.6, 1, 0.12), cheer);
@@ -173,7 +173,7 @@ export function applyPose(B, w, t, rootQ, phase = 0, waiting = false) {
   }
   const wave = w.wave || 0;
   if (wave > 0.001) {
-    // salam: sağ qol yuxarı, ön qol sağa-sola yellənir, baş kameraya
+    // wave: right arm up, forearm swings left-right, head to camera
     const sw = Math.sin(t * 11) * 0.55;
     aim(B.upperArmR, B.lowerArmR, L(-0.85, 0.62, 0.3), wave);
     aim(B.lowerArmR, B.handR, L(-0.12 + sw, 1, 0.28), wave);

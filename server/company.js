@@ -1,4 +1,4 @@
-// Şirkət faylları: STATE.md, INBOX.md, reports, runs.log, lock-lar, launchd cədvəli, KPI-lar.
+// Company files: STATE.md, INBOX.md, reports, runs.log, locks, launchd schedule, KPIs.
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
@@ -11,7 +11,16 @@ const run = promisify(execFile);
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const read = async (p) => { try { return await fsp.readFile(p, 'utf8'); } catch { return null; } };
 
-// Markdown bölməsi: "## Hazırkı iş" və s.
+// STATE.md section headings shown as the room's current work, in priority order.
+const CURRENT_HEADINGS = ['Current work', 'Next step', 'Latest brief', 'Status'];
+// Also accept Azerbaijani headings and the Azerbaijani mission label (existing company files use them).
+const AZ_MATCHERS = {
+  headings: ['Hazırkı iş', 'Növbəti addım', 'Əməl Göstərişi', 'Son Brief', 'Nə var'],
+  mission: 'Missiya',
+};
+const MISSION_RE = new RegExp(`\\*\\*(?:Mission|${AZ_MATCHERS.mission}):\\*\\*\\s*(.+)`);
+
+// Markdown section: "## Current work" etc.
 function section(md, names) {
   if (!md) return null;
   const lines = md.split('\n');
@@ -30,7 +39,7 @@ const clip = (s, n) => (s.length > n ? s.slice(0, n).replace(/\s+\S*$/, '') + ' 
 
 function countInbox(md) {
   if (!md) return 0;
-  // boş olmayan, başlıq olmayan bənd sətirləri
+  // non-empty list item lines that are not headings
   return md.split('\n').filter((l) => /^\s*([-*]|\d+\.)\s+\S/.test(l) && !/^\s*[-*]\s*\[x\]/i.test(l)).length;
 }
 
@@ -45,7 +54,7 @@ async function pidAlive(lockDir) {
 
 let psCache = { at: 0, out: '' };
 async function procRunning(pattern) {
-  // ps ən çox 10 saniyədə bir
+  // run ps at most once every 10 seconds
   if (Date.now() - psCache.at > 10e3) {
     try { psCache = { at: Date.now(), out: (await run('/bin/ps', ['-axo', 'command'], { maxBuffer: 4e6 })).stdout }; } catch { psCache = { at: Date.now(), out: '' }; }
   }
@@ -71,7 +80,7 @@ export class Company {
       }
       this.schedule = { loaded, checkedAt: Date.now(), raw: short(stdout, 200) };
     } catch (e) {
-      this.schedule = { loaded: {}, checkedAt: Date.now(), raw: 'status oxunmadı' };
+      this.schedule = { loaded: {}, checkedAt: Date.now(), raw: 'status unavailable' };
     }
   }
 
@@ -105,13 +114,13 @@ export class Company {
     const [reports, runs] = await Promise.all([this.reports(), this.runsLog()]);
     const stop = await read(path.join(COMPANY, 'STOP'));
 
-    // Daimi heyət (office.json roster) + planlı runner-lər
+    // Permanent staff (office.json roster) + scheduled runners
     const roster = [];
     for (const d of depts) {
       const skip = await read(path.join(COMPANY, d.folder, `state/skip-${day}`)) !== null;
       for (const [i, m] of d.roster.entries()) {
         const a = { id: `r-${d.key}-${m.id}`, kind: 'roster', role: 'roster', name: m.name, title: m.role, dept: d.key, seatIndex: i,
-          persona: m.persona, props: m.props, desk: m.desk, model: m.model, status: 'idle', activity: 'Masasında, növbəti tapşırığı gözləyir' };
+          persona: m.persona, props: m.props, desk: m.desk, model: m.model, status: 'idle', activity: 'At the desk, waiting for the next task' };
         const sc = m.schedule;
         if (sc) {
           const [hh, mm] = String(sc.time || '0:0').split(':').map(Number);
@@ -130,22 +139,22 @@ export class Company {
             status: running ? 'working' : ranToday ? 'idle' : 'sleeping',
             schedule: `${String(hh).padStart(2, '0')}:${String(mm || 0).padStart(2, '0')}`, nextRun: nextRun(hh, mm || 0),
             scheduled: !!sch, lastRun: last, skipToday: skip,
-            activity: running ? 'İşləyir' : skip ? 'Bu gün dayandırılıb (skip)' : ranToday ? `Bu gün işlədi (${last?.time || '—'})` : `Növbəti run ${String(hh).padStart(2, '0')}:${String(mm || 0).padStart(2, '0')}`,
+            activity: running ? 'Working' : skip ? 'Skipped today' : ranToday ? `Ran today (${last?.time || '—'})` : `Next run ${String(hh).padStart(2, '0')}:${String(mm || 0).padStart(2, '0')}`,
           });
         }
         roster.push(a);
       }
     }
 
-    // Otaqlar
+    // Rooms
     const rooms = { boss: { key: 'boss', name: BOSS.name, color: BOSS.color, order: 0, fixed: true,
-      mission: 'Founder (CEO) və Baş agent (chief of staff). Bütün şöbələri idarə edir.',
+      mission: 'Founder (CEO) and Chief of Staff. Runs every department.',
       latestReport: reports[0] ? { file: reports[0].file, title: reports[0].title, excerpt: reports[0].excerpt, mtime: reports[0].mtime } : null } };
     for (const d of depts) {
       const stateMd = await read(path.join(COMPANY, d.folder, 'state/STATE.md'));
       const inbox = await read(path.join(COMPANY, d.folder, 'state/INBOX.md'));
-      const sec = section(stateMd, ['Hazırkı iş', 'Növbəti addım', 'Əməl Göstərişi', 'Son Brief', 'Nə var']);
-      const mission = (stateMd || '').match(/\*\*Missiya:\*\*\s*(.+)/);
+      const sec = section(stateMd, [...AZ_MATCHERS.headings, ...CURRENT_HEADINGS]);
+      const mission = (stateMd || '').match(MISSION_RE);
       const keys = [`-${d.key}`, ...(d.key === 'games' ? ['-dev-0', '-dev.md'] : []), ...(d.key === 'product' ? ['-development'] : [])];
       const rep = reports.find((r) => keys.some((k) => r.file.includes(k)));
       rooms[d.key] = {

@@ -1,6 +1,6 @@
-// Hər şöbəyə bir müvəqqəti agent göndərir və öz otağında oturduğunu yoxlayır. Həmçinin real canlı subagent-ləri yoxlayır.
-// v4: Rəhbərlikdə yalnız founder + Baş agent oturur → boss-a düşən agentlər toplantı otağının dəyirmi masasına;
-// şöbə otağı doludursa da toplantı masası (sonra ayaq üstə) qəbul olunur. Hər canlı agentin ad etiketi görünməlidir.
+// Sends one temporary agent to each department and checks it sits in its own room. Also checks real live subagents.
+// v4: only the founder + Chief of Staff sit in Executive → agents assigned to boss go to the meeting room's round table;
+// if a department room is full, the meeting table (then standing) is accepted too. Every live agent's name label must be visible.
 import { chromium } from 'playwright';
 const b = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 const p = await b.newPage({ viewport: { width: 1200, height: 800 } });
@@ -30,7 +30,7 @@ const res = await p.evaluate(async () => {
     const n = c.nameBox.getBoundingClientRect();
     const label = !!c.agent.name && c.el.isConnected && c.el.style.display !== 'none' && getComputedStyle(c.nameBox).opacity > 0.5 && c.nameEl.textContent === c.agent.name;
     const okRoom = (at === want && inRoom(want, x, z)) || (full && at === 'lounge' && inRoom('lounge', x, z));
-    return { dept: d, seat: c.seat?.id || 'ayaq üstə', mode: c.mode, label, note: full ? 'otaq dolu → toplantı otağı' : '', ok: okRoom && label && !inRoom('boss', x, z) };
+    return { dept: d, seat: c.seat?.id || 'standing', mode: c.mode, label, note: full ? 'room full → meeting room' : '', ok: okRoom && label && !inRoom('boss', x, z) };
   });
 });
 for (const r of res) console.log(r.ok ? 'OK ' : 'FAIL', JSON.stringify(r));

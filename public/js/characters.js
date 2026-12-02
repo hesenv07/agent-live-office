@@ -1,7 +1,7 @@
-// İnsan personajlar: CC0 rigged GLB (Quaternius) + AnimationMixer + prosedural oturma/yazma/kofe/salam.
-// v4: bütün işçilər kişidir; Rəhbərlikdə yalnız founder + Baş agent; boş daimi heyət arada mətbəxə (çay/kofe)
-// və ya WC-yə gedib qayıdır; xidmətçi ofisi gəzib döşəmə silir; katibə ön otaqdadır. Klik → personaj
-// kameraya dönüb əl yelləyir.
+// Human characters: CC0 rigged GLB (Quaternius) + AnimationMixer + procedural sit/type/coffee/wave.
+// v4: all staff are male; only founder + Chief of Staff in Executive; idle permanent staff now and then go to the kitchen (tea/coffee)
+// or the WC and come back; the cleaner roams the office mopping floors; the secretary is in the front room. Click → character
+// turns to the camera and waves.
 import * as THREE from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -65,7 +65,7 @@ function attachAt(bone, obj, root, localPos, rotX = 0) {
   bone.add(obj);
 }
 
-// Xidmətçinin şvabrası + vedrəsi: hər biri vertex rəngli TƏK mesh (az draw call)
+// Cleaner's mop + bucket: each a SINGLE vertex-colored mesh (few draw calls)
 let MOP = null;
 function vcPart(geo, color, pos, rot = [0, 0, 0]) {
   const g = geo.index ? geo.toNonIndexed() : geo.clone();
@@ -80,7 +80,7 @@ function mopKit() {
   if (MOP) return MOP;
   MOP = {
     mat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 }),
-    // sap (yuxarı ucu 0-da) + başlıq + saplar; şvabra sapın oxu boyunca -y
+    // handle (top end at 0) + head + strands; mop along the handle axis -y
     mop: mergeGeometries([
       vcPart(new THREE.CylinderGeometry(0.014, 0.014, 1.45, 8), '#c9ced4', [0, -0.62, 0]),
       vcPart(new THREE.BoxGeometry(0.42, 0.035, 0.12), '#3c79c9', [0, -1.33, 0], [0.62, 0, 0]),
@@ -96,7 +96,7 @@ function mopKit() {
 }
 function buildMop() {
   const K = mopKit();
-  const pivot = new THREE.Group();                        // əllərin hündürlüyündə; sap aşağı-irəli
+  const pivot = new THREE.Group();                        // at hand height; handle down-forward
   const arm = new THREE.Mesh(K.mop, K.mat); arm.rotation.x = -0.62; pivot.add(arm);
   pivot.position.set(-0.05, 1.12, 0.3);
   const bucket = new THREE.Mesh(K.bucket, K.mat); bucket.position.set(0.48, 0, -0.32);
@@ -104,7 +104,7 @@ function buildMop() {
   return { pivot, bucket };
 }
 
-// Oyun pultu: tünd gövdə + iki tutacaq + düymələr — vertex rəngli tək mesh (paylaşılan həndəsə/material)
+// Game controller: dark body + two grips + buttons — single vertex-colored mesh (shared geometry/material)
 let PAD = null;
 function padKit() {
   if (PAD) return PAD;
@@ -137,7 +137,7 @@ export class Character {
     this.waveT = -1; this.waveStand = false; this.standOff = 0;
     this.trip = null; this.hold = false; this.hidden = false; this.lastTrip = -1e9;
     this.actUntil = 0; this.mopping = false;
-    this.perch = null; this.cheerT = -1; this.groanT = -1; this.hop = 0; // səfərdə oturma (divan/unitaz), qol sevinci
+    this.perch = null; this.cheerT = -1; this.groanT = -1; this.hop = 0; // sitting on a trip (sofa/toilet), goal celebration
   }
 
   async init() {
@@ -190,7 +190,7 @@ export class Character {
         obj.scale.multiplyScalar(SCALE);
       }
     }
-    // kofe/çay fincanı (sağ əldə: qurtum vaxtı və mətbəxdən qayıdanda görünür)
+    // coffee/tea cup (right hand: visible while sipping and when returning from the kitchen)
     if (this.bones.handR) {
       const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.038, 0.1, 12), new THREE.MeshStandardMaterial({ color: '#f4f1ea', roughness: 0.5 }));
       const wp = this.bones.handR.getWorldPosition(new THREE.Vector3());
@@ -198,7 +198,7 @@ export class Character {
       cup.visible = false; this.cup = cup;
     }
     if (this.npc === 'cleaner') { const m = buildMop(); this.mop = m.pivot; this.root.add(m.pivot, m.bucket); }
-    // kontakt kölgəsi
+    // contact shadow
     const blob = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.3), new THREE.MeshBasicMaterial({ map: blobTex(), transparent: true, depthWrite: false }));
     blob.rotation.x = -Math.PI / 2; blob.position.y = 0.035; blob.renderOrder = 1; this.root.add(blob); this.blob = blob;
     this.hit = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 2.2, 8), new THREE.MeshBasicMaterial({ visible: false }));
@@ -236,7 +236,7 @@ export class Character {
     this.ring.material.color.set(col);
     let html = '';
     if (a.status === 'working' && a.kind !== 'npc') {
-      const tool = a.tool?.name || (a.kind === 'human' ? 'Planlaşdırır' : a.kind === 'runner' ? 'İşləyir' : 'Düşünür');
+      const tool = a.tool?.name || (a.kind === 'human' ? 'Planning' : a.kind === 'runner' ? 'Working' : 'Thinking');
       const txt = a.tool?.text ? `<small>${esc(a.tool.text.slice(0, 28))}</small>` : '';
       html = `<b>${esc(tool)}${txt}</b>`;
     } else if (a.status === 'waiting') html = '<b class="q">?</b>';
@@ -247,11 +247,11 @@ export class Character {
     }
     if (!first && this.seat && this.mode === 'sit') this.mgr.office.setScreen(this.seat, screenMode(a.status), col);
     if (!first && prev.dept !== a.dept) this.mgr.reseat(this);
-    // işə çağırıldı: mətbəx/WC səfəri yarımçıq qalır, dərhal masaya qayıdır
+    // called to work: the kitchen/WC trip is cut short, returns to the desk at once
     if (!first && this.trip && (a.status === 'working' || a.status === 'waiting') && a.status !== prev.status) this.mgr.cancelTrip(this);
   }
 
-  // Oyun pultu (yalnız lazım olanda yaradılır, sağ əldə; iki əl onu qabaqda tutur)
+  // Game controller (created only when needed, in the right hand; both hands hold it in front)
   ensurePad() {
     if (this.pad || !this.bones.handR) return;
     const K = padKit();
@@ -263,7 +263,7 @@ export class Character {
     pad.visible = false; this.pad = pad;
   }
 
-  // Klikdə: kameraya dön, əl yellə, sonra işə qayıt
+  // On click: turn to the camera, wave, then go back to work
   greet() {
     if (!this.ready || this.leaving || this.hidden) return;
     const cam = this.mgr.camera?.position; if (!cam) return;
@@ -297,7 +297,7 @@ export class Character {
     this.act.Walk?.setEffectiveWeight(this.walkW);
     this.act.Idle?.setEffectiveWeight(1 - this.walkW);
     const standUp = waving && this.waveStand;
-    // qol sevinci: divandan qalxıb əllər yuxarı, hoppanır; uduzan tərəf oturub başını tutur
+    // goal celebration: up from the sofa, hands up, hopping; the losing side stays seated holding their heads
     const cheering = this.cheerT >= 0;
     if (cheering) { this.cheerT += dt; if (this.cheerT > CHEER_DUR) this.cheerT = -1; }
     if (this.groanT >= 0) { this.groanT += dt; if (this.groanT > 2.2) this.groanT = -1; }
@@ -306,7 +306,7 @@ export class Character {
     const pose = this.mode === 'act' && !moving ? this.trip?.pose : null;
     const st = this.agent.status;
     const k = Math.min(1, dt * 4);
-    // qurtum: oturub boşdadırsa arada kofe içir
+    // sip: if seated and idle, drinks coffee now and then
     if (sitting && st === 'idle' && this.sipT < 0 && t > this.nextSip) { this.sipT = 0; }
     if (this.sipT >= 0) { this.sipT += dt; if (this.sipT > 3.2 || (st !== 'idle' && !this.hold)) { this.sipT = -1; this.hold = false; this.nextSip = t + 14 + Math.random() * 22; } }
     const sipW = this.sipT >= 0 && sitting ? Math.min(1, this.sipT / 0.5, (3.2 - this.sipT) / 0.5) : 0;
@@ -335,13 +335,13 @@ export class Character {
     this.sitY = lerp(this.sitY, sitting ? -(this.hipY - (perched ? this.perch.h : SEAT_H)) : 0, k);
     this.hop = cheering && this.cheerT > 0.45 && this.cheerT < CHEER_DUR - 0.5 ? Math.abs(Math.sin((this.cheerT - 0.45) * 7.5)) * 0.16 : lerp(this.hop, 0, k * 2);
     R.position.y = this.sitY + this.hop;
-    // ayağa qalxıb salam: kreslodan bir az geri çəkilir
+    // standing wave: steps back a little from the chair
     this.standOff = lerp(this.standOff, standUp ? 1 : 0, k);
     if (this.mode === 'sit' && !moving && this.seat) {
       const bx = -Math.sin(this.seat.heading) * 0.55, bz = -Math.cos(this.seat.heading) * 0.55;
       R.position.x = this.seat.seat.x + bx * this.standOff; R.position.z = this.seat.seat.z + bz * this.standOff;
     }
-    // divan / unitaz: oturma nöqtəsinə yumşaq keçid; sevinəndə bir addım irəli
+    // sofa / toilet: smooth move to the sitting point; one step forward when cheering
     if (perched) {
       const f = cheering ? 0.42 : 0, hx = Math.sin(this.goalHeading ?? this.heading), hz = Math.cos(this.goalHeading ?? this.heading);
       R.position.x = lerp(R.position.x, this.perch.x + hx * f, k * 1.5); R.position.z = lerp(R.position.z, this.perch.z + hz * f, k * 1.5);
@@ -401,14 +401,14 @@ export class CharacterManager {
     if (a.kind === 'human') return SPECIAL_PERSONAS.founder;
     if (a.role === 'chief') return SPECIAL_PERSONAS.chief;
     if (a.kind === 'roster' || a.kind === 'runner') {
-      // gender qaydası: office.json-da qadın persona yazılsa belə kişi modelinə çevrilir
+      // gender rule: converted to a male model even if office.json sets a female persona
       return { title: a.title || '', model: maleModel(a.persona, hash(a.id)), props: a.props || [], desk: a.desk };
     }
     const p = EPHEMERAL[hash(a.id) % EPHEMERAL.length];
     return { ...p, title: a.kind === 'subagent' ? 'Subagent' : 'Claude session' };
   }
 
-  // Rəhbərlik otağında yalnız founder + Baş agent oturur; boss şöbəsinin digər canlı agentləri toplantı masasına.
+  // Only founder + Chief of Staff sit in the Executive room; other live agents of the boss dept go to the meeting table.
   roomFor(a) {
     const d = ROOMS[a.dept] ? a.dept : 'boss';
     return d === 'boss' && a.role !== 'chief' ? 'lounge' : d;
@@ -425,10 +425,10 @@ export class CharacterManager {
     else if (a.kind === 'roster' || a.kind === 'runner') pick = seats[a.seatIndex];
     if (pick && this.seatOwner.has(pick.id) && this.seatOwner.get(pick.id) !== a.id) pick = null;
     if (!pick) {
-      const reserved = this.reserved?.[room] || 0; // daimi heyətin masaları
+      const reserved = this.reserved?.[room] || 0; // permanent staff desks
       pick = seats.find((s) => !this.seatOwner.has(s.id) && !s.chief && s.index >= reserved) || seats.find((s) => !this.seatOwner.has(s.id) && !s.chief);
     }
-    // öz otağı doludursa: toplantı otağının dəyirmi masasında boş yer (sonra ayaq üstə)
+    // if own room is full: a free spot at the meeting room's round table (then standing)
     if (!pick && room !== 'lounge' && a.role !== 'chief') pick = seatsFor('lounge').map((s) => this.office.seats.get(s.id)).find((s) => s && !this.seatOwner.has(s.id)) || null;
     if (pick) this.seatOwner.set(pick.id, a.id);
     return pick || null;
@@ -462,25 +462,25 @@ export class CharacterManager {
     this.chars.set(a.id, c);
     c.root.position.set(ENTRANCE.x, 0, ENTRANCE.z); c.heading = -Math.PI / 2;
     this.scene.add(c.root);
-    c.init().catch((e) => console.error('personaj yüklənmədi', a.id, e));
+    c.init().catch((e) => console.error('character failed to load', a.id, e));
     return c;
   }
 
-  // Katibə (ön otaq) + xidmətçi: agent deyil, ofis heyəti (NPC). Ofisdəki yeganə qadınlar.
+  // Secretary (front room) + cleaner: not agents, office staff (NPC). The only women in the office.
   ensureNpcs() {
     if (this.npcsMade || !ROOMS.boss) return;
     this.npcsMade = true;
-    const sec = this.spawn({ id: 'npc-secretary', kind: 'npc', npcRole: 'secretary', name: OFFICE.secretary.name, title: 'Founder-in katibəsi', dept: 'boss', status: 'working', activity: 'CEO-nun gündəliyini, zəngləri və görüşləri idarə edir', model: '—' });
+    const sec = this.spawn({ id: 'npc-secretary', kind: 'npc', npcRole: 'secretary', name: OFFICE.secretary.name, title: "Founder's secretary", dept: 'boss', status: 'working', activity: "Manages the CEO's calendar, calls and meetings", model: '—' });
     sec.teleport = true;
-    const cl = this.spawn({ id: 'npc-cleaner', kind: 'npc', npcRole: 'cleaner', name: 'Xidmətçi', title: 'Ofis xidmətçisi', dept: 'lounge', color: '#5fd3c6', status: 'idle', activity: 'Ofisi gəzir, masaları və döşəməni silir', model: '—' });
+    const cl = this.spawn({ id: 'npc-cleaner', kind: 'npc', npcRole: 'cleaner', name: 'Cleaner', title: 'Office cleaner', dept: 'lounge', color: '#5fd3c6', status: 'idle', activity: 'Walks the office, wiping desks and mopping floors', model: '—' });
     cl.teleport = true;
   }
   npc(id) { const c = this.chars.get(id); return c?.npc ? c.agent : null; }
 
-  placed(c) { // init bitəndə
+  placed(c) { // when init finishes
     if (c.npc === 'cleaner') { c.root.position.set(LOBBY.x0 + 2.2, 0, 1.4); c.room = null; this.cleanerNext(c); return; }
     this.goSeat(c, c.teleport);
-    // bir anda çox agent yaranırsa qapıdan növbə ilə girirlər (üst-üstə yeriyib etiketləri örtməsinlər)
+    // if many agents spawn at once they enter the door in turn (so they don't overlap and hide each other's labels)
     if (!c.teleport) { const now = c.t || this.clock || 0; c.walkAt = Math.max(now + 0.01, this.nextSpawnAt || 0); this.nextSpawnAt = c.walkAt + 1.4; }
     if (c.spawnFrom) { const p = this.chars.get(c.spawnFrom); if (p?.ready) this.beams?.add(p, c, DEPT[c.agent.dept]?.color, 'spawn'); }
   }
@@ -488,7 +488,7 @@ export class CharacterManager {
   goSeat(c, teleport) {
     const seat = this.seatFor(c.agent);
     c.seat = seat;
-    if (!seat) { // otaqlar doludur: toplantı otağının boş küncündə ayaq üstə (hər kəsin öz yeri)
+    if (!seat) { // rooms are full: standing in a free corner of the meeting room (each has their own spot)
       const spots = overflowSpots();
       let idx = this.overflow.get(c.id);
       if (idx == null) { const used = new Set(this.overflow.values()); idx = spots.findIndex((_, i) => !used.has(i)); if (idx < 0) idx = hash(c.id) % spots.length; this.overflow.set(c.id, idx); }
@@ -509,7 +509,7 @@ export class CharacterManager {
 
   reseat(c) { for (const [k, v] of this.seatOwner) if (v === c.id) { this.office.setScreen(this.office.seats.get(k), 'off'); this.seatOwner.delete(k); } this.trips.drop(c); this.goSeat(c, false); }
 
-  relayout() { // otaq sxemi dəyişdi: hamını yeni yerinə qoy
+  relayout() { // room layout changed: put everyone in their new place
     this.seatOwner.clear(); this.overflow.clear(); this.route = null;
     for (const c of this.chars.values()) {
       if (!c.ready || c.leaving) continue;
@@ -527,7 +527,7 @@ export class CharacterManager {
     c.mode = 'walk';
   }
 
-  // Yol: otaqdan qapı ilə dəhlizə, dəhlizdən hədəf otağın qapısı ilə içəri (divardan keçmir).
+  // Path: out of the room via its door to the hallway, then in through the target room's door (never through walls).
   plan(c, toRoom, finalPts) {
     const P = [];
     const from = c.room;
@@ -543,21 +543,21 @@ export class CharacterManager {
     return P.filter((p, i) => i === 0 || Math.hypot(p.x - P[i - 1].x, p.z - P[i - 1].z) > 0.05);
   }
 
-  // ---------- Mətbəx / WC / oyun guşəsi səfərləri: trips.js (temp sabitləri orada) ----------
+  // ---------- Kitchen / WC / game corner trips: trips.js (pacing constants live there) ----------
   startTrip(c, kind, t = c.t) { return this.trips.start(c, kind, t); }
   tripArrive(c) { this.trips.arrive(c); }
   cancelTrip(c) { this.trips.cancel(c); }
 
-  // ---------- Xidmətçi: otaqları növbə ilə gəzir, dayanıb silir ----------
+  // ---------- Cleaner: tours the rooms in turn, stops and mops ----------
   buildRoute() {
     const R = [];
     const rooms = Object.values(ROOMS).sort((a, b) => a.col - b.col || (a.row === 'back' ? -1 : 1));
     for (const r of rooms) {
-      if (r.key === 'boss') { R.push({ room: 'boss', pts: [{ x: r.cx + 2.45, z: r.cz + 3.0 }], heading: 0 }); continue; } // yalnız ön otaq
+      if (r.key === 'boss') { R.push({ room: 'boss', pts: [{ x: r.cx + 2.45, z: r.cz + 3.0 }], heading: 0 }); continue; } // front room only
       if (r.key === 'lounge') { R.push({ room: 'lounge', pts: [{ x: r.cx + 1.6, z: r.cz - 3.2 }] }, { room: 'lounge', pts: [{ x: r.cx + 3.3, z: r.cz + 0.6 }] }); continue; }
       R.push({ room: r.key, pts: [{ x: r.cx - 2.6, z: r.inside.z }] });
       R.push({ room: r.key, pts: [{ x: r.cx, z: r.inside.z }, { x: r.cx, z: r.cz - 0.85 }] });
-      // arxa keçid: masa sıraları arasındakı boşluqdan (x=cx) — çıxanda yenə eyni boşluqla
+      // back aisle: through the gap between desk rows (x=cx) — exits through the same gap
       R.push({ room: r.key, pts: [{ x: r.cx, z: r.cz + 2.65 }, { x: r.cx + 2.6, z: r.cz + 2.65 }], exit: [{ x: r.cx, z: r.cz + 2.65 }] });
       R.push({ room: null, pts: [{ x: r.cx + 2.0, z: 0 }] });
     }
@@ -590,7 +590,7 @@ export class CharacterManager {
       if (c.npc === 'cleaner' && c.mopping && t > c.actUntil && c.waveT < 0) this.cleanerNext(c);
     }
     this.trips.tick(dt, t);
-    // katibə: arada yazır, arada telefonla danışır / kofe içir
+    // secretary: alternates between typing and talking on the phone / drinking coffee
     this.secT -= dt;
     if (this.secT <= 0) {
       this.secT = 18 + Math.random() * 25;

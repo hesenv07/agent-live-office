@@ -1,13 +1,13 @@
-// Ofis pişikləri: primitivlərdən stilizə low-poly pişik (model faylı yoxdur, lisenziya lazım deyil).
-// Biri (ağ, qızılı boyunbağı) əsasən CEO otağında qalır: yataqda / xalçada yatır, arada gəzinir.
-// Digəri (narıncı) dəhliz + lobbidə gəzir. Yollar yalnız açıq zonalarda düz xətlərdir (divardan keçmir).
+// Office cats: stylized low-poly cats from primitives (no model file, no license needed).
+// One (white, gold collar) mostly stays in the CEO room: sleeps on the bed / rug, wanders now and then.
+// The other (orange) roams the hallway + lobby. Paths are straight lines in open zones only (never through walls).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ROOMS, LOBBY, FLOOR } from './layout.js';
 
 const lerp = (a, b, k) => a + (b - a) * k;
 const angDiff = (a, b) => ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
-const G = {}; // paylaşılan həndəsələr
+const G = {}; // shared geometries
 function geos() {
   if (G.body) return G;
   G.body = new THREE.SphereGeometry(0.13, 12, 9);
@@ -22,7 +22,7 @@ function geos() {
   G.collar = new THREE.TorusGeometry(0.075, 0.012, 6, 18);
   return G;
 }
-// Hissələri vertex rəngi ilə bir həndəsədə birləşdir: pişik başına ~10 draw call (24 əvəzinə)
+// Merge parts into one geometry with vertex colors: ~10 draw calls per cat (instead of 24)
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
 function part(geo, color, pos = [0, 0, 0], rot = [0, 0, 0], scale = [1, 1, 1]) {
   const g = (geo.index ? geo.toNonIndexed() : geo.clone());
@@ -43,7 +43,7 @@ export class Cat {
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 });
     const C = opts.coat, Bl = opts.belly;
     const root = this.root = new THREE.Group();
-    const bodyG = this.bodyG = new THREE.Group(); root.add(bodyG);       // bədən (oturanda/yatanda əyilir)
+    const bodyG = this.bodyG = new THREE.Group(); root.add(bodyG);       // body (tilts when sitting/sleeping)
     const bodyParts = [part(g.body, C, [0, 0.22, 0], [0, 0, 0], [1, 0.85, 1.95]), part(g.body, Bl, [0, 0.2, 0.15], [0, 0, 0], [0.75, 0.7, 0.8])];
     if (opts.collar) bodyParts.push(part(g.collar, opts.collar, [0, 0.27, 0.22], [Math.PI / 2 - 0.5, 0, 0]));
     const body = merged(bodyParts, mat); bodyG.add(body);
@@ -60,7 +60,7 @@ export class Cat {
     for (const [x, z] of [[0.068, 0.15], [-0.068, 0.15], [0.068, -0.16], [-0.068, -0.16]]) {
       const lg = new THREE.Mesh(legGeo, mat); lg.position.set(x, 0.2, z); bodyG.add(lg); this.legs.push(lg);
     }
-    // quyruq: 4 seqmentli zəncir
+    // tail: 4-segment chain
     const tailGeo = mergeGeometries([part(g.tail, C)], false), tipGeo = mergeGeometries([part(g.tail, opts.tailTip || C)], false);
     this.tail = [];
     let parent = bodyG;
@@ -69,7 +69,7 @@ export class Cat {
       if (i === 0) tg.position.set(0, 0.26, -0.25); else tg.position.set(0, 0.12, 0);
       parent.add(tg); this.tail.push(tg); parent = tg;
     }
-    // kölgəni yalnız bədən + baş salır
+    // only body + head cast shadows
     root.traverse((m) => { if (m.isMesh) { m.castShadow = m === body || m === head; m.receiveShadow = false; } });
     scene.add(root);
     this.state = 'idle'; this.timer = 1 + Math.random() * 3; this.target = null; this.heading = Math.random() * 6;
@@ -77,7 +77,7 @@ export class Cat {
     this.place();
   }
 
-  // Zona nöqtələri (layout dəyişəndə yenidən hesablanır)
+  // Zone points (recomputed when the layout changes)
   points() {
     if (this.opts.zone === 'ceo') {
       const r = ROOMS.boss; if (!r) return { walk: [], sleep: [] };
@@ -138,7 +138,7 @@ export class Cat {
     const [fl, fr, bl, br] = this.legs;
     const a = Math.sin(this.walkPhase) * 0.55 * sw;
     fl.rotation.x = a; br.rotation.x = a; fr.rotation.x = -a; bl.rotation.x = -a;
-    // oturma: arxa ayaqlar qatlanır, bədən arxaya əyilir; yatma: bədən yerə, ayaqlar altına
+    // sitting: hind legs fold, body tilts back; sleeping: body down, legs tucked under
     bl.rotation.x += -1.2 * P.sit + 1.4 * P.sleep; br.rotation.x += -1.2 * P.sit + 1.4 * P.sleep;
     fl.rotation.x += 1.3 * P.sleep; fr.rotation.x += 1.3 * P.sleep;
     const bed = this.state === 'sleep' && this.spot?.bed ? 0.07 : 0;
@@ -149,13 +149,13 @@ export class Cat {
     this.headG.rotation.x = 0.35 * P.sleep - 0.15 * P.sit + Math.sin(t * 0.7) * 0.05 * (1 - P.sleep);
     this.headG.rotation.y = (1 - P.sleep) * Math.sin(t * 0.37 + this.root.id) * 0.4 * (moving ? 0.3 : 1);
     this.headG.position.y = 0.33 - 0.07 * P.sleep;
-    // quyruq: yeriyəndə yuxarı, otururken yerdə, yatanda bədənə dolanır
+    // tail: up when walking, on the floor when sitting, wrapped around the body when sleeping
     for (let i = 0; i < this.tail.length; i++) {
       const tg = this.tail[i];
       tg.rotation.x = (i === 0 ? -0.9 - 0.6 * (1 - P.sit - P.sleep) * (moving ? 1 : 0.4) : 0.18) * (1 - P.sleep) + (i === 0 ? -1.4 : 0.1) * P.sleep;
       tg.rotation.z = Math.sin(t * (moving ? 4 : 1.6) + i * 0.7) * (0.25 + i * 0.08) * (1 - P.sleep) + 0.55 * P.sleep;
     }
-    // nəfəs
+    // breathing
     const br2 = 1 + Math.sin(t * (this.state === 'sleep' ? 1.6 : 2.6)) * 0.02;
     this.bodyG.scale.set(br2, br2, 1);
   }
@@ -168,7 +168,7 @@ export class Pets {
   ensure() {
     if (this.cats.length || !ROOMS.boss) return;
     this.cats.push(new Cat(this.scene, { name: 'Sultan', coat: '#f1ede6', belly: '#ffffff', eyes: '#4aa8ff', collar: '#d9ad45', tailTip: '#e5ddd0', zone: 'ceo' }));
-    this.cats.push(new Cat(this.scene, { name: 'Zəncəfil', coat: '#d98a3d', belly: '#f4d9b4', eyes: '#7ccf4a', tailTip: '#f4d9b4', zone: 'hall' }));
+    this.cats.push(new Cat(this.scene, { name: 'Ginger', coat: '#d98a3d', belly: '#f4d9b4', eyes: '#7ccf4a', tailTip: '#f4d9b4', zone: 'hall' }));
   }
   relayout() { for (const c of this.cats) c.relayout(); }
   update(dt, t) { for (const c of this.cats) c.update(dt, t); }

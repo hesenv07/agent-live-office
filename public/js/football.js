@@ -1,16 +1,16 @@
-// Oyun guşəsindəki TV: sadə futbol video oyunu (yaşıl meydança, 5×5 nöqtə-oyunçu, top, küncdə hesab).
-// Simulyasiya three.js-dən asılı deyil (node-da test olunur); çəkiliş kiçik canvas-a, ~10 fps (TV_FPS).
-// Oyun yalnız oyun guşəsində sessiya olanda gedir; boşda "PRESS START" menyusu (1 fps).
+// TV in the game corner: simple football video game (green pitch, 5×5 dot players, ball, score in the corner).
+// Simulation is independent of three.js (tested in node); drawn to a small canvas, ~10 fps (TV_FPS).
+// The game runs only when a session is in the game corner; idle shows a "PRESS START" menu (1 fps).
 
-export const TV_FPS = 10;            // oyun gedəndə kadr tezliyi (CanvasTexture yenilənməsi)
-export const TV_IDLE_FPS = 1;        // boşda menyu
+export const TV_FPS = 10;            // frame rate while playing (CanvasTexture refresh)
+export const TV_IDLE_FPS = 1;        // idle menu
 const W = 320, H = 180;
-const F = { x0: 14, x1: W - 14, y0: 26, y1: H - 10 };   // meydança
-const CY = (F.y0 + F.y1) / 2, MOUTH = 17;               // qapı ağzının yarısı
+const F = { x0: 14, x1: W - 14, y0: 26, y1: H - 10 };   // pitch
+const CY = (F.y0 + F.y1) / 2, MOUTH = 17;               // half the goal mouth
 
 function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = Math.imul(s ^ (s >>> 15), 2246822507) ^ Math.imul(s ^ (s >>> 13), 3266489909)) >>> 0) / 4294967296; }
 
-// formasiya (0..1, öz yarısında): GK + 4
+// formation (0..1, in own half): GK + 4
 const FORM = [[0.03, 0.5], [0.22, 0.28], [0.22, 0.72], [0.42, 0.38], [0.45, 0.66]];
 
 export class FootballSim {
@@ -32,13 +32,13 @@ export class FootballSim {
     this.ball = { x: (F.x0 + F.x1) / 2, y: CY, vx: (team === 0 ? 1 : -1) * 22, vy: (this.r() - 0.5) * 20 };
     this.kickoffT = 1.2;
   }
-  // dt sabit 0.1 san addımlarla çağırılır. Qol olanda komandanın nömrəsini qaytarır (0 = qırmızı, 1 = göy), yoxsa -1.
+  // Called with fixed 0.1 s dt steps. Returns the scoring team (0 = red, 1 = blue) on a goal, else -1.
   step(dt = 0.1) {
     const b = this.ball, r = this.r;
     this.clock += dt;
     if (this.banner > 0) { this.banner -= dt; if (this.banner <= 0) this.kickoff(this.lastGoal === 0 ? 1 : 0); return -1; }
     if (this.kickoffT > 0) this.kickoffT -= dt;
-    // hər komandadan topa ən yaxın sahə oyunçusu topa qaçır; digərləri formasiyada topa doğru sürüşür
+    // each team's nearest outfield player runs to the ball; the rest shift toward it in formation
     const order = r() < 0.5 ? [0, 1] : [1, 0];
     for (const team of order) {
       let best = null, bd = 1e9;
@@ -52,36 +52,36 @@ export class FootballSim {
         const dx = tx - pl.x, dy = ty - pl.y, d = Math.hypot(dx, dy);
         if (d > 0.5) { const s = Math.min(d, sp * dt); pl.x += (dx / d) * s; pl.y += (dy / d) * s; }
         pl.cd = Math.max(0, pl.cd - dt);
-        // vuruş
+        // kick
         if (Math.hypot(pl.x - b.x, pl.y - b.y) < 4.5 && pl.cd <= 0 && this.kickoffT <= 0) {
           const goalX = team === 0 ? F.x1 : F.x0, dirX = team === 0 ? 1 : -1;
           const dg = Math.abs(goalX - pl.x);
           let ax, ay, v;
           if (pl.gk) { ax = dirX * 1; ay = (r() - 0.5) * 1.2; v = 95; }
-          else if (dg < 80 && r() < 0.5) { ax = goalX - pl.x; ay = CY + (r() - 0.5) * MOUTH * 3.4 - pl.y; v = 120 + r() * 40; } // zərbə
-          else { ax = dirX * (0.6 + r() * 0.6); ay = (r() - 0.5) * 1.4; v = 55 + r() * 35; }              // ötürmə / dribl
+          else if (dg < 80 && r() < 0.5) { ax = goalX - pl.x; ay = CY + (r() - 0.5) * MOUTH * 3.4 - pl.y; v = 120 + r() * 40; } // shot
+          else { ax = dirX * (0.6 + r() * 0.6); ay = (r() - 0.5) * 1.4; v = 55 + r() * 35; }              // pass / dribble
           const n = Math.hypot(ax, ay) || 1;
           b.vx = (ax / n) * v; b.vy = (ay / n) * v; pl.cd = 0.6;
         }
       }
     }
-    // top
+    // ball
     b.x += b.vx * dt; b.y += b.vy * dt;
     b.vx *= 0.93; b.vy *= 0.93;
     if (b.y < F.y0 + 2) { b.y = F.y0 + 2; b.vy = Math.abs(b.vy); }
     if (b.y > F.y1 - 2) { b.y = F.y1 - 2; b.vy = -Math.abs(b.vy); }
     const inMouth = Math.abs(b.y - CY) < MOUTH;
-    // qapıçı xilası
+    // goalkeeper save
     for (const pl of this.p) if (pl.gk && Math.hypot(pl.x - b.x, pl.y - b.y) < 7 && r() < 0.8) { b.vx = (pl.team === 0 ? 1 : -1) * Math.abs(b.vx) * 0.8 + (pl.team === 0 ? 30 : -30); b.vy += (r() - 0.5) * 40; }
     if (b.x < F.x0 || b.x > F.x1) {
       if (inMouth) { const team = b.x > F.x1 ? 0 : 1; this.score[team]++; this.lastGoal = team; this.banner = 2.4; return team; }
-      b.x = Math.max(F.x0 + 3, Math.min(F.x1 - 3, b.x)); b.vx = -b.vx * 0.4; // qapı zərbəsi kimi geri
+      b.x = Math.max(F.x0 + 3, Math.min(F.x1 - 3, b.x)); b.vx = -b.vx * 0.4; // back in, like a goal kick
     }
     return -1;
   }
 }
 
-// TV: canvas + sim. three.js teksturu kənardan (rooms.js) bu canvas-dan yaradılır.
+// TV: canvas + sim. The three.js texture is created from this canvas externally (rooms.js).
 export class FootballTV {
   constructor(seed = 7) {
     this.canvas = document.createElement('canvas'); this.canvas.width = W; this.canvas.height = H;
@@ -93,9 +93,9 @@ export class FootballTV {
   start() { this.sim.reset(); this.on = true; this.acc = 0; this.dirty = true; }
   stop() { this.on = false; this.dirty = true; }
   get score() { return this.sim.score; }
-  // test / demo: dərhal qol (skrinşot skriptləri üçün)
+  // test / demo: instant goal (for screenshot scripts)
   forceGoal(team) { const s = this.sim; if (!this.on) return; s.score[team]++; s.lastGoal = team; s.banner = 2.4; this.dirty = true; this.onGoal?.(team); }
-  // kadr başına çağırılır; teksturu yalnız TV_FPS tezliyində yeniləmək lazımdırsa true qaytarır
+  // called per frame; returns true only when the texture needs refreshing (at TV_FPS rate)
   update(dt) {
     this.acc += dt;
     const step = 1 / (this.on ? TV_FPS : TV_IDLE_FPS);
@@ -108,7 +108,7 @@ export class FootballTV {
   }
   draw() {
     const g = this.g, s = this.sim;
-    if (!this.on) { // menyu
+    if (!this.on) { // menu
       const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#0d2a4a'); gr.addColorStop(1, '#06121f'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
       g.fillStyle = '#1e7a3a'; g.fillRect(40, 96, W - 80, 52); g.strokeStyle = 'rgba(255,255,255,0.6)'; g.strokeRect(40, 96, W - 80, 52); g.beginPath(); g.moveTo(W / 2, 96); g.lineTo(W / 2, 148); g.stroke();
       g.fillStyle = '#ffd36b'; g.font = 'bold 26px sans-serif'; g.textAlign = 'center'; g.fillText('NAPOLEON CUP 27', W / 2, 52);
@@ -116,7 +116,7 @@ export class FootballTV {
       if (this.frame % 2) { g.fillStyle = '#ffffff'; g.font = 'bold 14px sans-serif'; g.fillText('PRESS START', W / 2, 168); }
       return;
     }
-    // meydança: zolaqlı yaşıl
+    // pitch: striped green
     for (let i = 0; i < 10; i++) { g.fillStyle = i % 2 ? '#2f8f3e' : '#36a046'; g.fillRect(F.x0 + ((F.x1 - F.x0) / 10) * i, F.y0, (F.x1 - F.x0) / 10 + 1, F.y1 - F.y0); }
     g.fillStyle = '#0b1a10'; g.fillRect(0, 0, W, F.y0); g.fillRect(0, F.y1, W, H - F.y1); g.fillRect(0, F.y0, F.x0, F.y1 - F.y0); g.fillRect(F.x1, F.y0, W - F.x1, F.y1 - F.y0);
     g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = 1.2;
@@ -125,7 +125,7 @@ export class FootballTV {
     g.beginPath(); g.arc(W / 2, CY, 18, 0, Math.PI * 2); g.stroke();
     g.strokeRect(F.x0, CY - 36, 34, 72); g.strokeRect(F.x1 - 34, CY - 36, 34, 72);
     g.fillStyle = '#f4f4f4'; g.fillRect(F.x0 - 5, CY - MOUTH, 5, MOUTH * 2); g.fillRect(F.x1, CY - MOUTH, 5, MOUTH * 2);
-    // oyunçular
+    // players
     for (const pl of s.p) {
       g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.ellipse(pl.x + 1, pl.y + 3, 4, 2, 0, 0, Math.PI * 2); g.fill();
       g.fillStyle = pl.gk ? (pl.team ? '#ffe14d' : '#c6ff4d') : pl.team ? '#2f7bff' : '#ff3b3b';
@@ -134,12 +134,12 @@ export class FootballTV {
     }
     g.fillStyle = 'rgba(0,0,0,0.4)'; g.beginPath(); g.ellipse(s.ball.x + 1, s.ball.y + 2, 2.6, 1.4, 0, 0, Math.PI * 2); g.fill();
     g.fillStyle = '#ffffff'; g.beginPath(); g.arc(s.ball.x, s.ball.y, 2.6, 0, Math.PI * 2); g.fill();
-    // hesab (sol yuxarı künc) + saat
+    // score (top-left corner) + clock
     g.fillStyle = 'rgba(8,12,20,0.88)'; g.fillRect(6, 4, 124, 18);
     g.fillStyle = '#ff3b3b'; g.fillRect(8, 6, 6, 14); g.fillStyle = '#2f7bff'; g.fillRect(122, 6, 6, 14);
     g.font = 'bold 12px sans-serif'; g.textAlign = 'left'; g.fillStyle = '#fff';
     g.fillText(`NAP  ${s.score[0]} - ${s.score[1]}  AZE`, 18, 17);
-    const m = Math.floor(s.clock / 6) % 90; // 1 oyun dəqiqəsi ≈ 6 san
+    const m = Math.floor(s.clock / 6) % 90; // 1 game minute ≈ 6 s
     g.fillStyle = 'rgba(8,12,20,0.88)'; g.fillRect(W - 44, 4, 38, 18); g.fillStyle = '#b6ff3b'; g.textAlign = 'center'; g.fillText(`${String(m).padStart(2, '0')}'`, W - 25, 17);
     if (s.banner > 0) {
       g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(0, CY - 22, W, 44);

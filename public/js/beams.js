@@ -1,5 +1,5 @@
-// Agentlər arası "tapşırıq" animasiyası: parlayan paket qövs boyu uçur + iz.
-// spawn: Baş agent → yeni subagent; back: subagent → rəhbər (hesabat).
+// "Task" handoff animation between agents: a glowing packet flies along an arc + trail.
+// spawn: Chief of Staff → new subagent; back: subagent → parent (report).
 import * as THREE from 'three';
 
 let GLOW = null;

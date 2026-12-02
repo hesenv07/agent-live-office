@@ -1,6 +1,6 @@
-// Claude Code JSONL transkriptlərini izləyir (yalnız oxuyur, ~/.claude-a heç nə yazmır, heç bir LLM çağırmır).
-// Hər fayl üçün son byte offset saxlanılır: yalnız yeni əlavə olunan sətirlər oxunur.
-// İlk tanışlıqda yalnız baş (256 KB) + son (≤1.5 MB) oxunur — bütün fayl heç vaxt.
+// Watches Claude Code JSONL transcripts (read-only, never writes to ~/.claude, never calls an LLM).
+// The last byte offset is kept per file: only newly appended lines are read.
+// On first sight only the head (256 KB) + tail (≤1.5 MB) are read — never the whole file.
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { PROJECTS, INCLUDE_CWDS, PREFIX_CWDS, WATCH_ALL, DEPT_RULES, OFFICE_DIR, encodeCwd, ACTIVE_MS, IDLE_MS, WAIT_MS, LINGER_MS } from './config.js';
@@ -8,9 +8,9 @@ import { short, toolSummary } from './redact.js';
 
 const TAIL_BYTES = 1.5 * 1024 * 1024;
 const HEAD_BYTES = 256 * 1024;
-const MAX_CHUNK = 4 * 1024 * 1024;      // bir dəfəyə oxunan maksimum artım
-const FEED_MAX = 200;                   // yaddaşda saxlanan hadisə sayı
-const FEED_WINDOW = 45 * 60e3;          // ilk yükləmədə yalnız son 45 dəq hadisələri
+const MAX_CHUNK = 4 * 1024 * 1024;      // max increment read at once
+const FEED_MAX = 200;                   // number of events kept in memory
+const FEED_WINDOW = 45 * 60e3;          // on first load, only events from the last 45 min
 const NO_WAIT_TOOLS = new Set(['Agent', 'Task', 'TaskOutput', 'Monitor', 'SubagentHandback', 'TodoWrite', 'SendMessage']);
 const DONE_TOOLS = new Set(['SubagentHandback']);
 
@@ -27,7 +27,7 @@ export function deptOfPath(s) {
   const m = s.match(/departments\/([\w-]+)/);
   if (m && DEPT_KEYS.has(m[1])) return m[1];
   for (const r of DEPT_RULES) if (DEPT_KEYS.has(r.dept) && r.re.test(s)) return r.dept;
-  if (s.startsWith(OFFICE_DIR)) return 'boss'; // HQ infrastrukturu
+  if (s.startsWith(OFFICE_DIR)) return 'boss'; // HQ infrastructure
   return null;
 }
 
@@ -124,7 +124,7 @@ export class SessionTracker {
     if (!st.firstPrompt && !t.startsWith('<')) st.firstPrompt = t.slice(0, 400);
     if (t.startsWith('<')) return;
     st.ended = false;
-    if (st.kind === 'sub' && st.done) { st.done = false; st.doneAt = null; } // SendMessage ilə davam
+    if (st.kind === 'sub' && st.done) { st.done = false; st.doneAt = null; } // resumed via SendMessage
     if (st.kind === 'main' && d.userType === 'external' && !d.isSidechain) st.lastUserAt = ts;
   }
 
@@ -133,7 +133,7 @@ export class SessionTracker {
     if (skipFirstPartial) { const i = text.indexOf('\n'); text = i >= 0 ? text.slice(i + 1) : ''; }
     const lines = text.split('\n');
     st.partial = lines.pop();
-    if (st.partial.length > 2 * 1024 * 1024) st.partial = ''; // nəhəng yarımçıq sətir: at
+    if (st.partial.length > 2 * 1024 * 1024) st.partial = ''; // huge partial line: drop it
     for (const l of lines) this.processLine(st, l);
   }
 
@@ -209,12 +209,12 @@ export class SessionTracker {
     }
     if (!st.loaded) {
       st.loaded = true;
-      // baş: cwd, ilk prompt, başlama vaxtı
+      // head: cwd, first prompt, start time
       this.feedChunk(st, await this.readRange(st.file, 0, Math.min(HEAD_BYTES, size)), false);
       st.partial = '';
       const fp = st.firstPrompt, sa = st.startedAt;
       if (size > HEAD_BYTES) {
-        // son hissə: son alət, status, son mətn (token/turn sayı bu hissədən başlayır → "≈")
+        // tail: last tool, status, last text (token/turn counts start from here → "≈")
         const from = Math.max(HEAD_BYTES, size - TAIL_BYTES);
         this.feedChunk(st, await this.readRange(st.file, from, size), from > HEAD_BYTES);
         st.approx = from > HEAD_BYTES;
@@ -224,7 +224,7 @@ export class SessionTracker {
       return;
     }
     if (size < st.offset) { Object.assign(st, newState(st.file, st.kind, st.sessionId, st.agentId), { meta: st.meta }); return this.load(st, size); }
-    // artım (inkremental): yalnız yeni byte-lar
+    // incremental: new bytes only
     let from = st.offset;
     if (size - from > MAX_CHUNK) { from = size - MAX_CHUNK; st.partial = ''; st.approx = true; }
     this.feedChunk(st, await this.readRange(st.file, from, size), from !== st.offset);
@@ -284,13 +284,13 @@ export class SessionTracker {
 
       const dept = deptOf(st);
       let name;
-      if (st.kind === 'main') name = chief ? 'Baş agent' : st.title ? short(st.title, 26) : 'Session-' + st.sessionId.slice(0, 4);
+      if (st.kind === 'main') name = chief ? 'Chief of Staff' : st.title ? short(st.title, 26) : 'Session-' + st.sessionId.slice(0, 4);
       else name = st.meta?.description ? short(st.meta.description, 30) : st.firstPrompt ? short(st.firstPrompt.split('\n')[0], 26) : 'Agent-' + String(st.agentId).slice(-4);
 
       let activity = null;
-      if (status === 'waiting') activity = `İcazə gözləyir: ${pendingTool.name}`;
-      else if (st.done) activity = 'İşi bitirdi, hesabat verdi';
-      else if (st.ended) activity = 'Cavab verdi, növbəti tapşırığı gözləyir';
+      if (status === 'waiting') activity = `Waiting for permission: ${pendingTool.name}`;
+      else if (st.done) activity = 'Finished and reported back';
+      else if (st.ended) activity = 'Replied, waiting for the next task';
 
       out.push({
         id: keyOf(st),

@@ -1,5 +1,5 @@
-// Monitorlarda real görünüşlü UI-lər (canvas): kod redaktoru, terminal, brauzer, dashboard.
-// İşləyəndə alətə görə seçilir: Bash → terminal, Web* → brauzer, digərləri → redaktor. Boşda dashboard.
+// Realistic-looking UIs on the monitors (canvas): code editor, terminal, browser, dashboard.
+// While working, picked by tool: Bash → terminal, Web* → browser, others → editor. Dashboard when idle.
 import * as THREE from 'three';
 
 const W = 512, H = 640;
@@ -75,8 +75,8 @@ function browser(color) {
 function dashboard(color) {
   return make((g) => {
     base(g, false); chrome(g, false, 'Napoleon · Dashboard');
-    g.fillStyle = '#1d2433'; g.font = '700 16px -apple-system'; g.fillText('Bu həftə', 20, 52);
-    [['Oyunçu', '12.4K'], ['Gəlir', '$842'], ['Video', '7']].forEach(([t, v], i) => {
+    g.fillStyle = '#1d2433'; g.font = '700 16px -apple-system'; g.fillText('This week', 20, 52);
+    [['Players', '12.4K'], ['Revenue', '$842'], ['Videos', '7']].forEach(([t, v], i) => {
       g.fillStyle = '#fff'; g.fillRect(20 + i * 162, 64, 150, 64);
       g.fillStyle = '#7a8394'; g.font = '11px -apple-system'; g.fillText(t, 30 + i * 162, 82);
       g.fillStyle = '#1d2433'; g.font = '700 22px -apple-system'; g.fillText(v, 30 + i * 162, 112);

@@ -1,4 +1,4 @@
-// Renderer, kamera, işıq, post-processing (bloom + tilt-shift), OrbitControls.
+// Renderer, camera, lights, post-processing (bloom + tilt-shift), OrbitControls.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -22,7 +22,7 @@ export class Stage {
     const r = this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     r.setPixelRatio(Math.min(devicePixelRatio, this.quality === 'high' ? 1.75 : 1.25));
     r.shadowMap.enabled = true;
-    r.shadowMap.autoUpdate = false; // kölgə xəritəsi hər 2-ci kadrda (60 fps üçün)
+    r.shadowMap.autoUpdate = false; // shadow map every 2nd frame (for 60 fps)
     this.frame = 0;
     r.shadowMap.type = THREE.PCFShadowMap;
     r.toneMapping = THREE.ACESFilmicToneMapping;
@@ -44,7 +44,7 @@ export class Stage {
     const hl = new HDRLoader();
     for (const k of ['day', 'night']) hl.load(`/env/${k}.hdr`, (t) => { t.mapping = THREE.EquirectangularReflectionMapping; this.env[k] = pm.fromEquirectangular(t).texture; t.dispose(); this.setDaylight(this.k ?? 1); });
 
-    // İşıqlar: yumşaq səma + günəş (kölgə) + isti dolğu
+    // Lights: soft sky + sun (shadows) + warm fill
     this.hemi = new THREE.HemisphereLight('#fff7ec', '#8f8270', 0.7); s.add(this.hemi);
     const sun = this.sun = new THREE.DirectionalLight('#fff1dc', 1.9);
     sun.position.set(-14, 26, 16);
@@ -55,13 +55,13 @@ export class Stage {
     s.add(sun);
     const fill = this.fill = new THREE.DirectionalLight('#cfe0ff', 0.45); fill.position.set(18, 10, -6); s.add(fill);
 
-    // Kamera
+    // Camera
     const cam = this.camera = new THREE.PerspectiveCamera(32, 1, 0.3, 300);
     this.home = { target: new THREE.Vector3(-1.2, 0, 1.2), dist: this.mobile ? 56 : 40, polar: 0.8, azim: 0.3 };
     this.cinema = { target: new THREE.Vector3(2, 0.9, -2.5), dist: 23, polar: 1.04, azim: 0.6 };
     this.view = 'cinema';
-    // Naviqasiya (v4): sol düymə / bir barmaq = sürüşdür (xəritə kimi), sağ düymə / iki barmaq = fırlat,
-    // təkər / pinch = kursora doğru zoom. Kamera divarların üstündən aşağı enmir (MIN_Y), hədəf ofisdən çıxmır.
+    // Navigation (v4): left button / one finger = pan (like a map), right button / two fingers = rotate,
+    // wheel / pinch = zoom towards the cursor. The camera never drops below wall height (MIN_Y), the target stays inside the office.
     const c = this.controls = new OrbitControls(cam, r.domElement);
     c.enableDamping = true; c.dampingFactor = 0.09;
     c.minPolarAngle = 0.25; c.maxPolarAngle = 1.22;
@@ -71,7 +71,7 @@ export class Stage {
     c.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
     c.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
     c.addEventListener('start', () => { this.fly = null; });
-    this.MIN_Y = 4.1;                       // divar (3.7) + loqo divarı üstündən
+    this.MIN_Y = 4.1;                       // above the walls (3.7) + logo wall
     this.keys = new Set(); this.vel = { x: 0, z: 0, r: 0, zoom: 0 };
     this._off = new THREE.Vector3(); this._mv = new THREE.Vector3(); this._sph = new THREE.Spherical();
     addEventListener('keydown', (e) => {
@@ -88,7 +88,7 @@ export class Stage {
     this.composer = new EffectComposer(r);
     this.composer.addPass(new RenderPass(s, cam));
     this.gtao = new GTAOPass(s, cam, 512, 512);
-    { const orig = this.gtao.setSize.bind(this.gtao); this.gtao.setSize = (w, h) => orig(Math.max(1, Math.round(w * 0.5)), Math.max(1, Math.round(h * 0.5))); } // AO yarım ölçüdə
+    { const orig = this.gtao.setSize.bind(this.gtao); this.gtao.setSize = (w, h) => orig(Math.max(1, Math.round(w * 0.5)), Math.max(1, Math.round(h * 0.5))); } // AO at half resolution
     this.gtao.blendIntensity = 0.85;
     this.gtao.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.2, thickness: 1.0, scale: 1.0 });
     this.composer.addPass(this.gtao);
@@ -108,7 +108,7 @@ export class Stage {
 
   applyQuality() {
     const hi = this.quality === 'high';
-    this.gtao.enabled = hi && new URLSearchParams(location.search).has('ao'); // AO: ?ao=1 (əlavə render keçidi, ~10 fps)
+    this.gtao.enabled = hi && new URLSearchParams(location.search).has('ao'); // AO: ?ao=1 (extra render pass, ~10 fps)
     this.tiltH.enabled = this.tiltV.enabled = hi;
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, hi ? 1.5 : 1.15));
     this.shadowEvery = hi ? 3 : 5;
@@ -116,7 +116,7 @@ export class Stage {
   }
   setQuality(q) { this.quality = q; try { localStorage.setItem('hq-quality', q); } catch {} this.applyQuality(); }
 
-  // k: 0 gecə .. 1 gündüz
+  // k: 0 night .. 1 day
   setDaylight(k) {
     this.k = k;
     const env = k > 0.3 ? this.env.day : this.env.night;
@@ -125,7 +125,7 @@ export class Stage {
     const dusk = Math.max(0, 1 - Math.abs(k - 0.45) * 3.2);
     this.sun.intensity = 0.15 + 2.0 * k;
     this.sun.color.copy(c('#9db4ff', '#fff1dc')).lerp(new THREE.Color('#ffb070'), dusk * 0.6);
-    // gecə: içəridə isti lampa işığı (hemisphere ilə, ucuz)
+    // night: warm lamp light indoors (via the hemisphere light, cheap)
     this.hemi.intensity = 0.75 - 0.05 * k;
     this.hemi.color.copy(c('#ffd9a8', '#fff7ec'));
     this.hemi.groundColor.copy(c('#2a2630', '#8f8270'));
@@ -146,7 +146,7 @@ export class Stage {
     this.fly = { from: this.camera.position.clone(), to: p, tf: this.controls.target.clone(), tt: h.target.clone(), t: 0 };
   }
 
-  // Hədəfə uç: cari bucağı saxla, amma çox dik / çox alçaqdırsa xoş 3/4 bucağa gətir
+  // Fly to a target: keep the current angle, but move to a pleasant 3/4 angle if it is too steep / too low
   focus(pos, dist = 20, polar = null) {
     const sph = this._sph.setFromVector3(this._off.copy(this.camera.position).sub(this.controls.target));
     const ph = polar ?? Math.min(1.05, Math.max(0.72, sph.phi));
@@ -155,12 +155,12 @@ export class Stage {
     to.y = Math.max(to.y, this.MIN_Y);
     this.fly = { from: this.camera.position.clone(), to, tf: this.controls.target.clone(), tt, t: 0 };
   }
-  rotateBy(a) { // düymə: hədəf ətrafında a radian
+  rotateBy(a) { // button: rotate a radians around the target
     const t = this.controls.target.clone();
     const to = this._off.copy(this.camera.position).sub(t).applyAxisAngle(THREE.Object3D.DEFAULT_UP, a).add(t).clone();
     this.fly = { from: this.camera.position.clone(), to, tf: t.clone(), tt: t, t: 0 };
   }
-  zoomBy(f) { // düymələr: hamar zoom (hədəfə doğru)
+  zoomBy(f) { // buttons: smooth zoom (towards the target)
     const off = this._off.copy(this.camera.position).sub(this.controls.target);
     const d = Math.min(this.controls.maxDistance, Math.max(this.controls.minDistance, off.length() * f));
     const tt = this.controls.target.clone();
@@ -168,7 +168,7 @@ export class Stage {
     this.fly = { from: this.camera.position.clone(), to, tf: tt.clone(), tt, t: 0 };
   }
 
-  // klaviatura: WASD / oxlar = sürüşdür, Q/E = fırlat, +/- = zoom
+  // keyboard: WASD / arrows = pan, Q/E = rotate, +/- = zoom
   keyNav(dt) {
     const K = this.keys, V = this.vel;
     const ax = (K.has('d') || K.has('arrowright') ? 1 : 0) - (K.has('a') || K.has('arrowleft') ? 1 : 0);
@@ -185,7 +185,7 @@ export class Stage {
     const dist = off.length();
     const th = Math.atan2(off.x, off.z);
     const sp = Math.max(6, dist) * 0.85 * dt;
-    // ekranın "sağ" və "yuxarı" istiqamətləri döşəmə müstəvisində
+    // the screen's "right" and "up" directions on the floor plane
     const mv = this._mv.set(Math.cos(th) * V.x + Math.sin(th) * V.z, 0, -Math.sin(th) * V.x + Math.cos(th) * V.z).multiplyScalar(sp);
     t.add(mv); cam.add(mv);
     if (Math.abs(V.r) > 0.001) { off.applyAxisAngle(THREE.Object3D.DEFAULT_UP, V.r * dt); cam.copy(t).add(off); }
@@ -201,36 +201,36 @@ export class Stage {
     this.composer.setSize(w, h);
     this.composer.setPixelRatio?.(this.renderer.getPixelRatio());
     this.camera.aspect = w / h;
-    // portret ekranda bir az uzaqdan
+    // in portrait, pull back a little
     const span = (this.span || 37) / 37;
-    const panels = w > 1100 ? (document.body.classList.contains('roster-open') ? 760 : 400) : 0; // roster + lent
+    const panels = w > 1100 ? (document.body.classList.contains('roster-open') ? 760 : 400) : 0; // roster + feed
     const vis = Math.max(0.55, (w - panels) / w);
     this.home.dist = (w < h ? 78 : 37 / vis) * Math.max(1, span * 0.95);
     this.home.target.set((this.spanCx ?? 1) + (w < h ? -0.5 : 4.2), 0, w < h ? 1.5 : 0.8);
     this.camera.updateProjectionMatrix();
     this.fitHome(w, h, panels);
     this.bloom.resolution.set(w / 2, h / 2);
-    // kino kamera: ofis mərkəzinə yaxın, alçaq 3/4
+    // cinema camera: close to the office centre, low 3/4
     this.cinema.target.set(w < h ? 1 : 4.5, 0.8, w < h ? -1 : -4.2);
     this.cinema.dist = w < h ? 36 : 27;
     this.tiltH.uniforms.h.value = 1 / w; this.tiltV.uniforms.v.value = 1 / h;
   }
 
-  // "Ümumi" görünüş: bütün ofis (mətbəx, oyun guşəsi, WC, lobbi daxil) panellərdən kənar sahəyə sığsın.
-  // Döşəmənin künclərini proyeksiya edib hədəfi və məsafəni bir neçə iterasiya ilə düzəldir.
+  // "Overview" view: the whole office (incl. kitchen, game corner, WC, lobby) fits in the area outside the panels.
+  // Projects the floor corners and adjusts the target and distance over a few iterations.
   fitHome(w, h, panels) {
     const B = this.bounds; if (!B || B.minZ == null) return;
     const cam = this.camera.clone(); cam.aspect = w / h; cam.updateProjectionMatrix();
     const H = this.home, pts = [];
     for (const x of [B.minX, B.maxX]) for (const z of [B.minZ, B.maxZ]) for (const y of [0, 2.6]) pts.push(new THREE.Vector3(x, y, z));
-    const xr = 1 - (2 * panels) / w, top = 1 - 2 * 96 / h, bot = -1 + 2 * 80 / h; // yuxarıda KPI, aşağıda düymələr
+    const xr = 1 - (2 * panels) / w, top = 1 - 2 * 96 / h, bot = -1 + 2 * 80 / h; // KPIs at the top, buttons at the bottom
     const v = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3();
     for (let it = 0; it < 8; it++) {
       cam.position.setFromSphericalCoords(H.dist, H.polar, H.azim).add(H.target); cam.lookAt(H.target); cam.updateMatrixWorld(true);
       let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
       for (const p of pts) { v.copy(p).project(cam); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
       const sx = (x1 - x0) / (xr + 1), sy = (y1 - y0) / (top - bot), sc = Math.max(sx, sy) / 0.96;
-      // mərkəzi sürüşdür (ekran oxlarında), sonra məsafəni miqyasla
+      // shift the centre (in screen axes), then scale the distance
       const dxN = (x0 + x1) / 2 - (xr - 1) / 2, dyN = (y0 + y1) / 2 - (top + bot) / 2;
       const halfH = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * H.dist, halfW = halfH * cam.aspect;
       right.setFromMatrixColumn(cam.matrixWorld, 0).setY(0).normalize();
@@ -249,14 +249,14 @@ export class Stage {
       if (f.t >= 1) this.fly = null;
     }
     this.keyNav(dt);
-    // hədəfi ofis sərhədində saxla (kamera da eyni qədər sürüşür — fırlanma sıçrayışı olmasın)
+    // keep the target within the office bounds (the camera shifts by the same amount — no rotation jump)
     const t = this.controls.target; const B = this.bounds || { minX: -18, maxX: 20 };
     const nx = Math.max(B.minX, Math.min(B.maxX, t.x)), nz = Math.max(-12, Math.min(12, t.z)), ny = Math.max(0, Math.min(3, t.y));
     if (nx !== t.x || nz !== t.z || ny !== t.y) { this.camera.position.x += nx - t.x; this.camera.position.z += nz - t.z; t.set(nx, ny, nz); }
     this.controls.update();
-    // kamera heç vaxt divarların içinə girmir
+    // the camera never goes inside the walls
     if (this.camera.position.y < this.MIN_Y) { this.camera.position.y = this.MIN_Y; this.camera.lookAt(t); }
-    // tilt-shift: yaxınlaşanda azalır
+    // tilt-shift: weaker when zoomed in
     const d = this.camera.position.distanceTo(t);
     const k = Math.min(1, Math.max(0, (d - 14) / 30));
     const blur = this.view === 'cinema' ? 1.2 : 1.6 * k;

@@ -1,5 +1,5 @@
-// Ofis mühiti: döşəmə, pəncərəli xarici divarlar (Bakı səması), şüşə otaqlar, masalar, monitorlar, dekor.
-// Otaqlar layout.js-dəki ROOMS-dan qurulur; şöbə əlavə olunanda build() yenidən çağırılır.
+// Office environment: floor, outer walls with windows (Baku sky), glass rooms, desks, monitors, decor.
+// Rooms are built from ROOMS in layout.js; build() is called again when a department is added.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { prop } from './assets.js';
@@ -86,7 +86,7 @@ const tileTex = (hex) => canvasTex(512, 512, (g, w, h) => {
 }, [HW * 2 / 2, HD * 2 / 2]);
 
 
-// ---------- v4: dəbdəbəli teksturalar (canvas, bir dəfə yaradılır) ----------
+// ---------- v4: luxury textures (canvas, created once) ----------
 const once = (f) => { let v = null; return () => v || (v = f()); };
 const crestTex = once(() => canvasTex(512, 512, (g, w, h) => {
   const c = w / 2;
@@ -94,7 +94,7 @@ const crestTex = once(() => canvasTex(512, 512, (g, w, h) => {
   g.fillStyle = grd; g.beginPath(); g.arc(c, c, c, 0, Math.PI * 2); g.fill();
   g.strokeStyle = '#d9ad45'; g.lineWidth = 14; g.beginPath(); g.arc(c, c, c - 22, 0, Math.PI * 2); g.stroke();
   g.lineWidth = 4; g.beginPath(); g.arc(c, c, c - 44, 0, Math.PI * 2); g.stroke();
-  // dəfnə çələngi
+  // laurel wreath
   g.fillStyle = '#d9ad45';
   for (const side of [-1, 1]) for (let i = 0; i < 11; i++) {
     const a = Math.PI / 2 + side * (0.35 + i * 0.2); const rr = c - 92;
@@ -103,28 +103,28 @@ const crestTex = once(() => canvasTex(512, 512, (g, w, h) => {
   }
   g.fillStyle = '#f0cf6e'; g.font = '700 230px Georgia, "Times New Roman", serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = 10; g.fillText('N', c, c + 14);
-  g.shadowBlur = 0; g.beginPath(); // tac
+  g.shadowBlur = 0; g.beginPath(); // crown
   const cy = c - 150; g.moveTo(c - 60, cy + 30); g.lineTo(c - 60, cy - 6); g.lineTo(c - 30, cy + 14); g.lineTo(c, cy - 22); g.lineTo(c + 30, cy + 14); g.lineTo(c + 60, cy - 6); g.lineTo(c + 60, cy + 30); g.closePath(); g.fill();
 }));
 const persianTex = once(() => canvasTex(1024, 800, (g, w, h) => {
   g.fillStyle = '#7b1626'; g.fillRect(0, 0, w, h);
   const r = rng(77);
-  // sahə naxışı
+  // field pattern
   g.globalAlpha = 0.35;
   for (let y = 60; y < h; y += 54) for (let x = 60 + ((y / 54) % 2) * 27; x < w; x += 54) { g.fillStyle = r() > 0.5 ? '#c9973d' : '#1d2a52'; g.beginPath(); g.moveTo(x, y - 12); g.lineTo(x + 12, y); g.lineTo(x, y + 12); g.lineTo(x - 12, y); g.closePath(); g.fill(); }
   g.globalAlpha = 1;
-  // haşiyələr
+  // borders
   const band = (m, col, lw) => { g.strokeStyle = col; g.lineWidth = lw; g.strokeRect(m, m, w - 2 * m, h - 2 * m); };
   band(22, '#1d2a52', 40); band(48, '#d9ad45', 8); band(72, '#1d2a52', 18); band(90, '#d9ad45', 4);
   for (let x = 30; x < w - 20; x += 36) { g.fillStyle = '#d9ad45'; g.beginPath(); g.arc(x, 22, 6, 0, Math.PI * 2); g.arc(x, h - 22, 6, 0, Math.PI * 2); g.fill(); }
-  // mərkəzi medalyon
+  // central medallion
   const cx = w / 2, cy = h / 2;
   g.fillStyle = '#1d2a52'; g.beginPath(); g.ellipse(cx, cy, 210, 160, 0, 0, Math.PI * 2); g.fill();
   g.strokeStyle = '#d9ad45'; g.lineWidth = 8; g.beginPath(); g.ellipse(cx, cy, 196, 148, 0, 0, Math.PI * 2); g.stroke();
   g.fillStyle = '#b3253a'; g.beginPath(); g.ellipse(cx, cy, 120, 90, 0, 0, Math.PI * 2); g.fill();
   g.fillStyle = '#d9ad45'; for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; g.beginPath(); g.ellipse(cx + Math.cos(a) * 150, cy + Math.sin(a) * 112, 16, 8, a, 0, Math.PI * 2); g.fill(); }
   g.beginPath(); g.arc(cx, cy, 30, 0, Math.PI * 2); g.fill();
-  // kənar saçaqlar
+  // edge fringes
   g.fillStyle = '#efe6d2'; for (let y = 0; y < h; y += 6) { g.fillRect(0, y, 8, 3); g.fillRect(w - 8, y, 8, 3); }
 }));
 const bannerTex = once(() => canvasTex(256, 672, (g, w, h) => {
@@ -156,7 +156,7 @@ function subwayTex(repeat) {
   return canvasTex(256, 128, (g, w, h) => { g.fillStyle = '#c8c3ba'; g.fillRect(0, 0, w, h); for (let y = 0; y < 4; y++) for (let x = -1; x < 5; x++) { g.fillStyle = '#f6f4ef'; g.fillRect(x * 64 + (y % 2) * 32 + 2, y * 32 + 2, 60, 28); } }, repeat);
 }
 
-// Monitor ekranları: kod (iş), masaüstü (boş)
+// Monitor screens: code (working), desktop (idle)
 function codeTex(color) {
   return canvasTex(256, 512, (g, w, h) => {
     g.fillStyle = '#0c1220'; g.fillRect(0, 0, w, h);
@@ -176,7 +176,7 @@ function desktopTex(color) {
   });
 }
 
-// ---------- Bakı səması (pəncərələr arxasında) ----------
+// ---------- Baku sky (behind the windows) ----------
 export function drawSky(c, k, hour) {
   const g = c.getContext('2d'); const W = c.width, H = c.height;
   const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
@@ -185,13 +185,13 @@ export function drawSky(c, k, hour) {
   const bot = mix(mix([30, 34, 70], [206, 228, 244], k), [255, 178, 120], dusk * 0.8);
   const grd = g.createLinearGradient(0, 0, 0, H); grd.addColorStop(0, `rgb(${top})`); grd.addColorStop(1, `rgb(${bot})`);
   g.fillStyle = grd; g.fillRect(0, 0, W, H);
-  // günəş / ay
+  // sun / moon
   const sx = W * (0.15 + 0.7 * (((hour - 6) / 13) % 1 + 1) % 1);
   if (k > 0.15) { g.fillStyle = `rgba(255,240,200,${0.5 * k + 0.3})`; g.beginPath(); g.arc(sx, H * (0.55 - 0.35 * k), 26, 0, Math.PI * 2); g.fill(); }
   else { g.fillStyle = 'rgba(235,240,255,0.9)'; g.beginPath(); g.arc(W * 0.78, H * 0.22, 18, 0, Math.PI * 2); g.fill(); for (let i = 0; i < 70; i++) { const r = rng(i); g.fillStyle = 'rgba(255,255,255,0.7)'; g.fillRect(r() * W, r() * H * 0.5, 2, 2); } }
-  // dəniz zolağı (Xəzər)
+  // sea strip (Caspian)
   g.fillStyle = `rgba(${mix([20, 30, 60], [70, 130, 170], k)},1)`; g.fillRect(0, H * 0.86, W, H * 0.14);
-  // siluet: binalar + Alov qüllələri
+  // skyline: buildings + Flame Towers
   const r = rng(42);
   const night = 1 - k;
   const bcol = mix([24, 28, 46], [120, 136, 160], k);
@@ -212,7 +212,7 @@ export function drawSky(c, k, hour) {
   flame(W * 0.42, 70, H * 0.62); flame(W * 0.47, 60, H * 0.52); flame(W * 0.375, 56, H * 0.48);
 }
 
-// ---------- divarlar ----------
+// ---------- walls ----------
 function wallSeg(group, x1, z1, x2, z2, h, kind, gaps = []) {
   const horiz = Math.abs(z2 - z1) < 1e-6;
   const a = horiz ? Math.min(x1, x2) : Math.min(z1, z2);
@@ -246,7 +246,7 @@ function signDraw(c, text, color, sub, n) {
   g.font = '700 96px -apple-system, Inter, system-ui, sans-serif'; g.fillStyle = '#fff'; g.textBaseline = 'middle';
   g.fillText(text, 116, 70);
   g.font = '600 40px -apple-system, Inter, system-ui, sans-serif'; g.fillStyle = 'rgba(255,255,255,0.55)'; g.fillText(sub, 40, 166);
-  const label = n > 0 ? `● ${n} işləyir` : 'sakit';
+  const label = n > 0 ? `● ${n} working` : 'quiet';
   g.font = '800 54px -apple-system, Inter, system-ui, sans-serif';
   const tw = g.measureText(label).width + 50;
   g.fillStyle = n > 0 ? '#3BE38B' : 'rgba(255,255,255,0.12)'; roundRect(g, w - tw - 36, 130, tw, 76, 38); g.fill();
@@ -277,7 +277,7 @@ export class Office {
     this.seats.clear(); this.pickables = []; this.screens = []; this.signs = {}; this.nightLights = []; this.lampGlows = []; this.leds = []; this.flags = []; this.arcadeScreen = null; this.fx = []; this.stalls = null; this.tv = null;
   }
 
-  // roster: [{dept, seatIndex, desk, persona}] — masa aksesuarları üçün
+  // roster: [{dept, seatIndex, desk, persona}] — for desk accessories
   build(roster = []) {
     this.clear();
     const G = this.group;
@@ -299,7 +299,7 @@ export class Office {
     this.optimize();
   }
 
-  // Statik həndəsəni materiala görə birləşdir: ~1400 draw call → ~150 (60 fps üçün)
+  // Merge static geometry by material: ~1400 draw calls → ~150 (for 60 fps)
   optimize() {
     const keep = new Set([...this.screens, ...this.pickables]);
     for (const s of this.seats.values()) if (s.cup) keep.add(s.cup);
@@ -341,14 +341,14 @@ export class Office {
       for (const m of list) m.parent.remove(m);
       this.group.add(mm); after++;
     }
-    console.info(`[HQ] statik mesh: ${before} → ${after}`);
+    console.info(`[HQ] static meshes: ${before} → ${after}`);
   }
 
   buildOuterWalls() {
     const G = this.group;
     const nz = -6.5 - HD - 0.12, wx = FLOOR.minX + 0.72;
     const xEnd = FLOOR.maxX;
-    // şimal divarı: aşağı solid, yuxarıda lent pəncərə (Bakı səması)
+    // north wall: solid below, ribbon window above (Baku sky)
     G.add(box(xEnd - wx, 2.7, 0.2, MAT.wall, (xEnd + wx) / 2, 0, nz));
     G.add(box(xEnd - wx, 0.18, 0.24, MAT.wall, (xEnd + wx) / 2, WALL_TOP - 0.18, nz));
     const skyN = new THREE.Mesh(new THREE.PlaneGeometry(xEnd - wx, 0.82), new THREE.MeshBasicMaterial({ map: this.skyTex, toneMapped: false }));
@@ -358,7 +358,7 @@ export class Office {
     G.add(box(xEnd - wx, 0.05, 0.14, MAT.frame, (xEnd + wx) / 2, 2.68, nz + 0.06));
     for (let x = wx + 0.6; x < xEnd - 0.4; x += 0.42) G.add(box(0.2, 1.9, 0.04, MAT.wallWood, x, 0.35, nz + 0.11, { cast: false }));
     G.add(box(xEnd - wx, 0.12, 0.05, MAT.dark, (xEnd + wx) / 2, 0, nz + 0.12, { cast: false }));
-    // qərb divarı: tam hündür pəncərələr
+    // west wall: full-height windows
     const zA = nz, zB = FLOOR.maxZ - 0.2;
     G.add(box(0.2, 0.75, zB - zA, MAT.wall, wx, 0, (zA + zB) / 2));
     G.add(box(0.2, 0.3, zB - zA, MAT.wall, wx, WALL_TOP - 0.3, (zA + zB) / 2));
@@ -392,10 +392,10 @@ export class Office {
       if (!westOuter) wallSeg(G, x0, z0, x0, z1, 2.45, 'glass');
       wallSeg(G, x1, z0, x1, z1, eastEnd ? 1.05 : 2.45, 'glass');
     }
-    // otaq lövhəsi (canlı say)
+    // room sign (live count)
     if (key !== 'lounge') {
       const c = document.createElement('canvas'); c.width = 1024; c.height = 240;
-      const sub = key === 'boss' ? 'Founder (CEO) + Baş agent' : (dept.folder || '');
+      const sub = key === 'boss' ? 'Founder (CEO) + Chief of Staff' : (dept.folder || '');
       signDraw(c, dept.name, dept.color, sub, 0);
       const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
       const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 0.68), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false }));
@@ -405,9 +405,9 @@ export class Office {
       G.add(sign);
       this.signs[key] = { c, tex, name: dept.name, color: dept.color, sub, n: -1 };
     }
-    // gecə işığı (asma lampa)
+    // night light (pendant lamp)
 
-    // xətti asma LED lampalar
+    // linear pendant LED lamps
     const lampMat = this._lamp || (this._lamp = new THREE.MeshStandardMaterial({ color: '#d9dcdf', roughness: 0.4, metalness: 0.5 }));
     for (const dz of [-2.0, 1.6]) for (const dx of key === 'boss' ? [BOSS_PLAN.chiefX] : [-2.5, 2.5]) {
       const bar = box(1.6, 0.03, 0.06, lampMat, r.cx + dx, 2.95, r.cz + dz, { cast: false }); G.add(bar);
@@ -437,7 +437,7 @@ export class Office {
     s.deskTop = top;
     const chair = prop('office-chair', { h: 1.05, colors: { Chair: opts.exec ? '#4a2c1e' : opts.reception ? '#e9e2d6' : '#2f3540', Grey: '#5c626b' } });
     chair.position.set(s.seat.x, 0, s.seat.z + 0.14 * face); chair.rotation.y = face > 0 ? Math.PI : 0; G.add(chair); s.chair = chair;
-    // kofe fincanı (masada)
+    // coffee cup (on the desk)
     const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.034, 0.09, 12), std('#f4f1ea', { roughness: 0.5 }));
     cup.position.set(x + 0.5 * face, top + 0.045, z + face * 0.22); cup.castShadow = true; G.add(cup); s.cup = cup;
     s.screens = [];
@@ -474,7 +474,7 @@ export class Office {
     if ((s.index ?? 0) % 4 === 1) { const p = prop('plant-small', { h: 0.3, colors: { wood: '#e9e4dc', woodDark: '#bfb6a8' } }); p.position.set(x - 0.56, top, z - face * 0.2); G.add(p); }
   }
 
-  // Katibənin resepsiya masası: ağ lak gövdə, qonaq tərəfində hündür piştaxta + qızılı zolaq
+  // Secretary's reception desk: white lacquer body, tall counter on the guest side + gold stripe
   receptionDesk(G, x, z, face) {
     const W = 1.7, D = 0.72, T = 0.74; const M = this.luxMats();
     const white = this._lacq || (this._lacq = std('#f6f3ee', { roughness: 0.22 }));
@@ -488,7 +488,7 @@ export class Office {
     return T + 0.02;
   }
 
-  // Müasir ofis masası: palıd üz, nazik qara metal ayaqlar, arxada parça arakəsmə
+  // Modern office desk: oak top, thin black metal legs, fabric divider at the back
   modernDesk(G, x, z, face, color) {
     const W = 1.4, D = 0.72, T = 0.74;
     const oak = this._oakMat || (this._oakMat = new THREE.MeshStandardMaterial({ map: oakTex(), roughness: 0.55, metalness: 0 }));
@@ -498,13 +498,13 @@ export class Office {
       G.add(box(0.05, 0.02, D - 0.04, MAT.steel, x + sx * (W / 2 - 0.08), 0, z));
     }
     G.add(box(W - 0.2, 0.04, 0.03, MAT.steel, x, T - 0.12, z - face * (D / 2 - 0.08)));
-    // parça arakəsmə (masanın uzaq kənarı)
+    // fabric divider (far edge of the desk)
     const felt = this._felt?.[color] || ((this._felt ||= {})[color] = new THREE.MeshStandardMaterial({ color: new THREE.Color('#b9bcc0').lerp(new THREE.Color(color), 0.22), roughness: 1 }));
     G.add(box(W, 0.3, 0.03, felt, x, T + 0.017, z - face * (D / 2 + 0.01), { r: 0.01 }));
     return T + 0.017;
   }
 
-  // ---------- Rəhbərlik: CEO "taxt" ofisi + Baş agent + ön otaqda katibə ----------
+  // ---------- Executive: CEO "throne" office + Chief of Staff + secretary in the front room ----------
   luxMats() {
     if (this._lux) return this._lux;
     this._lux = {
@@ -522,17 +522,17 @@ export class Office {
   buildBoss(G, r) {
     const M = this.luxMats(); const B = BOSS_PLAN;
     const cx = r.cx, cz = r.cz, z0 = cz - HD;
-    // Baş agentin masası (şərq-arxa)
+    // Chief of Staff's desk (east-back)
     for (const s of seatsFor('boss')) { this.buildDesk(G, s, DEPT.boss.color, SPECIAL_PERSONAS.chief.desk); this.seats.set(s.id, s); }
-    // şüşə arakəsmə: ön otaq (katibə) | CEO ofisi; keçid x=gateX
+    // glass partition: front room (secretary) | CEO office; passage at x=gateX
     const pz = cz + B.partZ, px = cx + B.partX;
     wallSeg(G, px, pz, cx + HW, pz, 2.45, 'glass', [{ c: cx + B.gateX, w: 1.05 }]);
     wallSeg(G, px, pz, px, cz + HD, 2.45, 'glass');
-    // keçidin yanında qızılı lövhə
+    // gold plaque next to the passage
     const plq = canvasTex(512, 128, (g, w, h) => { g.fillStyle = '#141a2e'; roundRect(g, 4, 4, w - 8, h - 8, 18); g.fill(); g.strokeStyle = '#d9ad45'; g.lineWidth = 6; roundRect(g, 12, 12, w - 24, h - 24, 12); g.stroke(); g.fillStyle = '#e9c66a'; g.font = '700 54px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(`${OFFICE.founder.name.toUpperCase()} · CEO`, w / 2, h / 2 + 2); });
     const pl = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.27), new THREE.MeshBasicMaterial({ map: plq, toneMapped: false })); pl.position.set(cx + B.gateX + 1.15, 2.12, pz + 0.05); G.add(pl);
 
-    // ---- Böyük CEO masası (qoz ağacı + qızıl haşiyə + yaşıl dəri üz) ----
+    // ---- Big CEO desk (walnut + gold trim + green leather top) ----
     const s = founderSeat();
     const X = s.desk.x, Z = s.desk.z, W = 3.1, D = 1.3, TOP = 0.8;
     G.add(box(W + 0.1, 0.08, D, M.walnutDark, X, 0, Z));
@@ -570,7 +570,7 @@ export class Office {
     const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.034, 0.09, 12), M.ivory); cup.position.set(X + 1.3, s.deskTop + 0.045, Z - 0.35); cup.castShadow = true; G.add(cup); s.cup = cup;
     this.seats.set('founder', s);
 
-    // ---- Taxt: hündür arxalı, qırmızı məxmər, qoz çərçivə, qızılı tac ----
+    // ---- Throne: high back, red velvet, walnut frame, gold crown ----
     const th = new THREE.Group();
     th.add(box(0.86, 0.34, 0.78, M.walnut, 0, 0.08, 0));
     for (const [fx, fz] of [[-0.4, -0.36], [0.4, -0.36], [-0.4, 0.36], [0.4, 0.36]]) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 10), M.gold); f.position.set(fx, 0.06, fz); th.add(f); }
@@ -597,14 +597,14 @@ export class Office {
     for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) { const bt = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), M.gold); bt.position.set(-0.24 + i * 0.24, 0.82 + j * 0.3, -0.295); th.add(bt); }
     th.position.set(s.seat.x, 0, s.seat.z - 0.08); G.add(th); s.chair = th; s.throne = true;
 
-    // ---- Fars xalçası (masa zonası) ----
+    // ---- Persian rug (desk zone) ----
     const rug = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 4.3), new THREE.MeshStandardMaterial({ map: persianTex(), roughness: 0.95 }));
     rug.rotation.x = -Math.PI / 2; rug.position.set(X, 0.035, Z + 0.25); rug.receiveShadow = true; G.add(rug);
     for (const dx of [-0.85, 0.85]) { const a = prop('armchair', { w: 0.9, colors: { Couch_Blue: '#5c1b22' } }); a.position.set(X + dx, 0, Z + 1.55); a.rotation.y = Math.PI; G.add(a); }
 
-    // ---- Arxa divar: gerb, qırmızı bannerlər, bayraqlar, qızılı torşerlər ----
-    // Prezident portreti taxtın arxasında, divarın yuxarısında (taxt örtməsin); gerb masadakı medalyondadır
-    if (OFFICE.portrait) { // office.config.json → decor.portrait (1022×1323 nisbəti)
+    // ---- Back wall: crest, red banners, flags, gold floor lamps ----
+    // President's portrait behind the throne, high on the wall (so the throne doesn't cover it); the crest is on the desk medallion
+    if (OFFICE.portrait) { // office.config.json → decor.portrait (1022×1323 aspect)
       const ptex = new THREE.TextureLoader().load(OFFICE.portrait); ptex.colorSpace = THREE.SRGBColorSpace; ptex.anisotropy = 8;
       const PW = 0.86, PH = PW * 1323 / 1022, PY = 2.92;
       G.add(box(PW + 0.2, PH + 0.2, 0.06, M.gold, X, PY - (PH + 0.2) / 2, z0 + 0.14, { cast: false }));
@@ -630,18 +630,18 @@ export class Office {
       const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.78, 0.5, 10, 1), new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide, roughness: 0.8 }));
       flag.geometry.translate(0.39, 0, 0); flag.position.set(fx + 0.03, 2.05, z0 + 0.55); G.add(flag); this.flags.push(flag);
     };
-    // office.config.json → decor.flags: soldan sağa ən çox 2 bayraq ("az", "napoleon")
+    // office.config.json → decor.flags: at most 2 flags, left to right ("az", "napoleon")
     const FLAG_TEX = { az: azFlagTex, napoleon: napFlagTex };
     OFFICE.flags.filter((f) => FLAG_TEX[f]).slice(0, 2).forEach((f, i) => flagAt(i ? X + 2.2 : X - 2.55, FLAG_TEX[f]()));
     const bc = prop('bookcase', { h: 2.3 }); bc.position.set(cx - HW + 0.55, 0, z0 + 0.4); G.add(bc);
-    // çilçıraq
+    // chandelier
     const ch = new THREE.Group();
     const cring = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.03, 8, 40), M.gold); cring.rotation.x = Math.PI / 2; ch.add(cring);
     const cring2 = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.025, 8, 30), M.gold); cring2.rotation.x = Math.PI / 2; cring2.position.y = 0.22; ch.add(cring2);
     for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; const c = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.1, 6), M.ivory); c.position.set(Math.cos(a) * 0.55, 0.06, Math.sin(a) * 0.55); ch.add(c); const f = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), M.glow); f.position.set(Math.cos(a) * 0.55, 0.14, Math.sin(a) * 0.55); ch.add(f); }
     const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.6, 6), M.gold); chain.position.y = 0.5; ch.add(chain);
     ch.position.set(X, 3.05, Z + 0.1); G.add(ch); ch.traverse((m) => { if (m.isMesh) m.castShadow = false; });
-    // qlobus
+    // globe
     const globe = new THREE.Group();
     globe.add(box(0.36, 0.05, 0.36, M.walnutDark, 0, 0, 0));
     const gs = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.7, 10), M.walnut); gs.position.y = 0.38; globe.add(gs);
@@ -649,7 +649,7 @@ export class Office {
     const mer = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.012, 6, 40), M.gold); mer.position.y = 0.98; mer.rotation.y = Math.PI / 2; mer.rotation.x = 0.4; globe.add(mer);
     globe.position.set(X - 2.45, 0, Z + 0.1); G.add(globe);
 
-    // ---- Ön sol: oturma guşəsi + pişik yatağı ----
+    // ---- Front left: seating corner + cat bed ----
     const sofa = prop('couch', { w: 2.0, colors: { Couch_Beige: '#5c1b22', Couch_BeigeDark: '#3e1016' } }); sofa.position.set(cx - HW + 0.62, 0, cz + 2.75); sofa.rotation.y = Math.PI / 2; G.add(sofa);
     const ct = prop('coffee-table', { w: 0.85, colors: { wood: '#3b2416' } }); ct.position.set(cx - HW + 1.75, 0, cz + 2.75); G.add(ct);
     const rug2 = prop('rug-rounded', { w: 2.4, colors: { carpet: '#1e2a4a', carpetDarker: '#141c33' }, shadow: false }); rug2.position.set(cx - HW + 1.5, 0.02, cz + 2.75); G.add(rug2);
@@ -660,7 +660,7 @@ export class Office {
     this.catBed = { x: cx - 0.25, z: cz + 3.55, y: 0.1 };
     for (const [n, x, z, h] of [['plant-monstera', -HW + 0.5, 0.75, 1.2], ['plant-big', HW - 0.5, -HD + 0.55, 1.5]]) { const p = prop(n, { h }); p.position.set(cx + x, 0, cz + z); G.add(p); }
 
-    // ---- Ön otaq: katibənin resepsiya masası ----
+    // ---- Front room: secretary's reception desk ----
     const ss = secretarySeat();
     this.buildDesk(G, ss, '#d9ad45', ['monitor', 'papers'], { reception: true });
     this.seats.set('secretary', ss);
@@ -672,7 +672,7 @@ export class Office {
     const wa = prop('armchair', { w: 0.8, colors: { Couch_Blue: '#3a4560' } }); wa.position.set(cx + HW - 0.55, 0, cz + HD - 0.75); wa.rotation.y = -Math.PI / 2 - 0.4; G.add(wa);
   }
 
-  // ---------- Mətbəx (lobbinin şimalı) ----------
+  // ---------- Kitchen (north of the lobby) ----------
   buildKitchen() {
     const K = PLACES.kitchen; if (!K) return;
     const G = this.group; const M = this.luxMats();
@@ -680,12 +680,12 @@ export class Office {
     const fl = box(x1 - x0 - 0.1, 0.02, zS - zN, std('#ffffff', { map: checkerTex('#ebe5da', '#cfc5b6', [(x1 - x0) / 1.2, (zS - zN) / 1.2]), roughness: 0.4 }), cxk, 0.004, czk, { cast: false });
     G.add(fl); fl.userData.room = 'kitchen'; this.pickables.push(fl);
     G.add(box(0.12, 2.7, zS - zN, MAT.wall, x0 + 0.06, 0, czk));
-    G.add(box(0.12, 1.1, zS - zN, MAT.wall, x1 - 0.06, 0, czk));          // şərq: alçaq arakəsmə (oyun guşəsi tərəfi)
+    G.add(box(0.12, 1.1, zS - zN, MAT.wall, x1 - 0.06, 0, czk));          // east: low partition (game corner side)
     G.add(box(0.18, 0.05, zS - zN + 0.04, MAT.wallWood, x1 - 0.06, 1.1, czk, { cast: false }));
-    // qapı başlığı + lövhə
+    // door header + sign
     G.add(box(K.doorX - x0 + 0.85, 0.9, 0.25, std('#2a2622', { roughness: 0.7 }), (x0 + K.doorX + 0.85) / 2, 2.3, zS));
-    this.doorSign(G, '☕  Mətbəx', '#e9a23b', K.doorX + 0.05, 2.62, zS + 0.14, 0);
-    // piştaxta (şimal divarı boyu)
+    this.doorSign(G, '☕  Kitchen', '#e9a23b', K.doorX + 0.05, 2.62, zS + 0.14, 0);
+    // counter (along the north wall)
     const green = std('#33493f', { roughness: 0.6 }), stone = std('#ece8df', { roughness: 0.25 });
     const ca = x0 + 2.1, cb = x1 - 1.3, cl = cb - ca, ccx = (ca + cb) / 2, cdz = zN + 0.33;
     G.add(box(cl, 0.86, 0.62, green, ccx, 0, cdz));
@@ -695,9 +695,9 @@ export class Office {
     const tiles = new THREE.Mesh(new THREE.PlaneGeometry(cl, 0.72), new THREE.MeshStandardMaterial({ map: subwayTex([cl / 0.6, 2]), roughness: 0.2 }));
     tiles.position.set(ccx, 1.27, zN + 0.015); G.add(tiles);
     G.add(box(cl, 0.72, 0.36, green, ccx, 1.68, zN + 0.18));
-    // aşağıdan işıq zolağı
+    // under-cabinet light strip
     const led = new THREE.Mesh(new THREE.BoxGeometry(cl - 0.2, 0.01, 0.03), new THREE.MeshBasicMaterial({ color: '#fff1d6', toneMapped: false })); led.position.set(ccx, 1.675, zN + 0.33); G.add(led);
-    // kofe aparatı, çaydan, lavabo, mikrodalğalı, fincanlar
+    // coffee machine, kettle, sink, microwave, mugs
     const top = 0.91;
     const cm = prop('coffee-machine', { h: 0.42 }); cm.position.set(K.spots[0].x, top, cdz - 0.05); G.add(cm);
     const cm2 = prop('coffee-machine', { h: 0.42 }); cm2.position.set(K.spots[3].x, top, cdz - 0.05); G.add(cm2);
@@ -712,13 +712,13 @@ export class Office {
     G.add(box(0.025, 0.18, 0.025, MAT.alu, K.spots[2].x - 0.1, top, cdz - 0.22));
     const mug = (x, c) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.09, 12), std(c, { roughness: 0.4 })); m.position.set(x, top + 0.045, cdz + 0.15); G.add(m); };
     mug(K.spots[1].x + 0.25, '#e9a23b'); mug(K.spots[1].x + 0.36, '#f4f1ea'); mug(K.spots[2].x + 0.4, '#3b6fb6');
-    // soyuducu
+    // fridge
     const fr = new THREE.Group();
     fr.add(box(0.82, 1.95, 0.7, std('#c9ccd0', { metalness: 0.6, roughness: 0.32 }), 0, 0, 0, { r: 0.03 }));
     fr.add(box(0.8, 0.012, 0.01, MAT.dark, 0, 1.25, 0.351, { cast: false }));
     fr.add(box(0.03, 0.55, 0.04, MAT.alu, -0.33, 1.32, 0.37)); fr.add(box(0.03, 0.4, 0.04, MAT.alu, -0.33, 0.75, 0.37));
     fr.position.set(x1 - 0.6, 0, zN + 0.42); G.add(fr);
-    // kiçik masa + stullar
+    // small table + chairs
     const tb = new THREE.Group();
     const tt = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.04, 28), stone); tt.position.y = 0.74; tt.castShadow = true; tb.add(tt);
     const tl = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.72, 10), MAT.steel); tl.position.y = 0.36; tb.add(tl);
@@ -727,7 +727,7 @@ export class Office {
     for (const [c, dx, dz] of [['#e94b3c', 0.04, 0], ['#f2c230', -0.05, 0.03], ['#6cb33f', 0, -0.05]]) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), std(c, { roughness: 0.5 })); f.position.set(dx, 0.8, dz); tb.add(f); }
     tb.position.set(K.table.x, 0, K.table.z); G.add(tb);
     for (let i = 0; i < 3; i++) { const a = i * 2.1 + 0.4; const st = prop('desk-chair', { h: 0.9, colors: { carpet: '#e9a23b', metalMedium: '#3a4048' } }); st.position.set(K.table.x + Math.cos(a) * 0.85, 0, K.table.z + Math.sin(a) * 0.85); st.rotation.y = -a - Math.PI / 2; G.add(st); }
-    // asma lampa
+    // pendant lamp
     for (const dx of [-0.35, 0.35]) {
       const dome = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), std('#2a2d33', { roughness: 0.4, side: THREE.DoubleSide })); dome.position.set(K.table.x + dx, 2.05, K.table.z); G.add(dome);
       const b = new THREE.Mesh(new THREE.CircleGeometry(0.13, 16), M.glow); b.rotation.x = Math.PI / 2; b.position.set(K.table.x + dx, 2.05, K.table.z); G.add(b);
@@ -737,9 +737,9 @@ export class Office {
     const tr = prop('trash', { h: 0.5 }); tr.position.set(x0 + 1.95, 0, zN + 0.35); G.add(tr);
   }
 
-  // ---------- WC (lobbinin cənubu) ----------
-  // Açıq tavan (digər otaqlar kimi), cənub divarı alçaq şüşə → yuxarıdan / kinodan içəri görünür.
-  // 3 kabin şimal divarı boyu: menteşəli qapı (açılır/bağlanır), unitaz, məşğul işığı; 2 pissuar; 2 lavabo + güzgü.
+  // ---------- WC (south of the lobby) ----------
+  // Open ceiling (like the other rooms), low glass south wall → visible from above / in cinema mode.
+  // 3 stalls along the north wall: hinged door (opens/closes), toilet, occupied light; 2 urinals; 2 sinks + mirror.
   buildWC() {
     const P = PLACES.wc; if (!P) return;
     const G = this.group;
@@ -748,17 +748,17 @@ export class Office {
     G.add(fl); fl.userData.room = 'wc'; this.pickables.push(fl);
     const wallM = std('#dfe3e6', { roughness: 0.85 }), WH = 2.45;
     const dx = P.doorX + 0.85;
-    G.add(box(x1 - 0.06 - dx, WH, 0.12, wallM, (dx + x1 - 0.06) / 2, 0, zN));          // şimal divarı (lobbi tərəfi)
-    G.add(box(dx - x0, WH - 2.1, 0.12, wallM, (x0 + dx) / 2, 2.1, zN));                 // qapı başlığı
+    G.add(box(x1 - 0.06 - dx, WH, 0.12, wallM, (dx + x1 - 0.06) / 2, 0, zN));          // north wall (lobby side)
+    G.add(box(dx - x0, WH - 2.1, 0.12, wallM, (x0 + dx) / 2, 2.1, zN));                 // door header
     G.add(box(0.12, WH, zS - zN, wallM, x0 + 0.06, 0, czw));
     G.add(box(0.12, WH, zS - zN, wallM, x1 - 0.06, 0, czw));
-    wallSeg(G, x0 + 0.12, zS, x1 - 0.12, zS, 1.05, 'glass');                           // cənub: alçaq şüşə (kamera görsün)
-    // giriş qapısı (açıq) + lövhə
+    wallSeg(G, x0 + 0.12, zS, x1 - 0.12, zS, 1.05, 'glass');                           // south: low glass (so the camera can see in)
+    // entrance door (open) + sign
     const leaf = box(0.82, 2.05, 0.045, std('#a8835e', { map: oakTex(), roughness: 0.5 }), 0, 0, 0); leaf.position.set(0.41, 1.025, 0);
     const hinge = new THREE.Group(); hinge.add(leaf); hinge.position.set(x0 + 0.2, 0, zN + 0.06); hinge.rotation.y = -1.75; G.add(hinge);
     this.doorSign(G, 'WC', '#5b9bff', P.doorX, 2.28, zN - 0.07, Math.PI, true);
     const porc = this._porc || (this._porc = std('#ffffff', { roughness: 0.12 }));
-    // lavabolar + güzgü (qərb divarı)
+    // sinks + mirror (west wall)
     const s0 = P.sinks[0].z, s1 = P.sinks[P.sinks.length - 1].z, vz = (s0 + s1) / 2, vl = s1 - s0 + 1.0;
     G.add(box(0.55, 0.82, vl, std('#3b3f46', { roughness: 0.5 }), x0 + 0.4, 0, vz));
     G.add(box(0.6, 0.04, vl + 0.04, std('#f2f0ec', { roughness: 0.2 }), x0 + 0.42, 0.82, vz));
@@ -766,12 +766,12 @@ export class Office {
       const basin = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.15, 0.1, 18), porc); basin.position.set(sk.basinX, 0.9, sk.z); G.add(basin);
       G.add(box(0.025, 0.2, 0.025, MAT.alu, x0 + 0.2, 0.86, sk.z));
       G.add(box(0.14, 0.025, 0.025, MAT.alu, x0 + 0.27, 1.04, sk.z));
-      G.add(box(0.06, 0.12, 0.08, MAT.alu, x0 + 0.16, 1.15, sk.z + 0.32, { r: 0.01 })); // sabunluq
+      G.add(box(0.06, 0.12, 0.08, MAT.alu, x0 + 0.16, 1.15, sk.z + 0.32, { r: 0.01 })); // soap dispenser
     }
     const mir = new THREE.Mesh(new THREE.PlaneGeometry(vl - 0.2, 0.85), new THREE.MeshStandardMaterial({ color: '#cfe4ee', metalness: 0.9, roughness: 0.05, envMapIntensity: 1.6 }));
     mir.rotation.y = Math.PI / 2; mir.position.set(x0 + 0.13, 1.6, vz); G.add(mir);
-    G.add(box(0.12, 0.3, 0.36, std('#c9ced4', { metalness: 0.6, roughness: 0.3 }), x0 + 0.18, 1.1, s1 + 0.95, { r: 0.02 })); // əl qurudan
-    // pissuarlar (şimal divarında, cənuba baxır) + aralarında arakəsmə
+    G.add(box(0.12, 0.3, 0.36, std('#c9ced4', { metalness: 0.6, roughness: 0.3 }), x0 + 0.18, 1.1, s1 + 0.95, { r: 0.02 })); // hand dryer
+    // urinals (on the north wall, facing south) + divider between them
     for (const u of P.urinals) {
       const ur = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.16, 0.62, 16, 1, false, -Math.PI / 2, Math.PI), porc);
       ur.position.set(u.x, 0.92, zN + 0.07); G.add(ur);
@@ -779,7 +779,7 @@ export class Office {
       G.add(box(0.04, 0.1, 0.04, MAT.alu, u.x, 1.25, zN + 0.1));
     }
     G.add(box(0.04, 0.95, 0.5, std('#3d6f86', { roughness: 0.5 }), (P.urinals[0].x + P.urinals[1].x) / 2, 0.55, zN + 0.3));
-    // kabinlər
+    // stalls
     const part = std('#3d6f86', { roughness: 0.5 });
     const doorM = this._stallDoor || (this._stallDoor = std('#4b86a1', { roughness: 0.45 }));
     const D = P.stallD, zf = zN + D, ph = 1.95, py = 0.14;
@@ -789,79 +789,79 @@ export class Office {
     this.stalls = S; this.wcFlush = [];
     const ringM = this._flushM || (this._flushM = new THREE.MeshBasicMaterial({ color: '#8fd3ff', transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
     for (const s of S) {
-      // qapının yanlarındakı sabit panellər
+      // fixed panels beside the door
       const l = s.doorX0 - s.left - 0.03, r = s.right - (s.doorX0 + s.doorW) - 0.03;
       if (l > 0.02) G.add(box(l, ph - 0.04, 0.04, part, s.left + 0.025 + l / 2, py, zf));
       if (r > 0.02) G.add(box(r, ph - 0.04, 0.04, part, s.right - 0.025 - r / 2, py, zf));
-      // menteşəli qapı (birləşdirilmir — fırlanır)
+      // hinged door (not merged — it rotates)
       const pivot = new THREE.Group(); pivot.position.set(s.doorX0, 0, zf);
       const dl = new THREE.Mesh(new THREE.BoxGeometry(s.doorW - 0.02, ph - 0.1, 0.035), doorM); dl.position.set(s.doorW / 2, py + (ph - 0.1) / 2, 0); dl.castShadow = true; pivot.add(dl);
       const knob = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.1, 0.06), MAT.alu); knob.position.set(s.doorW - 0.1, 1.0, 0); pivot.add(knob);
       G.add(pivot); this.fx.push(pivot);
       s.pivot = pivot; s.ang = 0; s.open = false;
-      // unitaz: çən divara söykənir, oturacaq cənuba baxır
+      // toilet: tank against the wall, seat faces south
       const tz = s.toilet.z;
       const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.13, 0.38, 18), porc); bowl.scale.set(1, 1, 1.25); bowl.position.set(s.x, 0.19, tz + 0.08); G.add(bowl);
       const seatR = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.035, 8, 20), porc); seatR.rotation.x = Math.PI / 2; seatR.scale.set(1, 1.25, 1); seatR.position.set(s.x, 0.4, tz + 0.08); G.add(seatR);
       G.add(box(0.42, 0.42, 0.17, porc, s.x, 0.38, zN + 0.15, { r: 0.03 }));
       G.add(box(0.06, 0.02, 0.06, MAT.alu, s.x, 0.8, zN + 0.15));
-      G.add(box(0.14, 0.14, 0.1, MAT.dark, s.right - 0.12, 0.75, zN + 0.55)); // kağız
-      // məşğul işığı (qapının üstündə, cənuba baxır)
+      G.add(box(0.14, 0.14, 0.1, MAT.dark, s.right - 0.12, 0.75, zN + 0.55)); // paper
+      // occupied light (above the door, facing south)
       const ind = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.06, 0.02), new THREE.MeshBasicMaterial({ color: '#3BE38B', toneMapped: false }));
       ind.position.set(s.x, py + ph + 0.1, zf + 0.04); G.add(ind); s.ind = ind; this.fx.push(ind);
-      // yuyulma effekti: unitazın üstündə kiçik su halqası (səssiz)
+      // flush effect: small water ring above the toilet (silent)
       const ring = new THREE.Mesh(new THREE.RingGeometry(0.05, 0.12, 20), ringM.clone()); ring.rotation.x = -Math.PI / 2; ring.position.set(s.x, 0.43, tz + 0.08); ring.visible = false; G.add(ring); this.fx.push(ring);
       s.flush = ring; s.flushT = -1;
     }
     for (const [n, x, z, h] of [['plant-snake', x1 - 0.5, zS - 0.5, 0.9], ['plant-monstera', x0 + 0.55, zS - 0.55, 1.0]]) { const p = prop(n, { h }); p.position.set(x, 0, z); G.add(p); }
   }
-  // Kabin qapısı: open=true → çölə açılır; occupied → qırmızı işıq
+  // Stall door: open=true → opens outward; occupied → red light
   stallDoor(i, open) { const s = this.stalls?.[i]; if (s) s.open = open; }
   stallBusy(i, busy) { const s = this.stalls?.[i]; if (s) s.ind.material.color.set(busy ? '#ff4d4d' : '#3BE38B'); }
   flush(i) { const s = this.stalls?.[i]; if (s) { s.flushT = 0; s.flush.visible = true; } }
 
-  // ---------- Oyun guşəsi (mətbəxin şərqi, açıq, divarsız) ----------
-  // Divardakı böyük TV-də futbol video oyunu (CanvasTexture, ~10 fps), divan + kreslo + jurnal masası + xalça + puf.
+  // ---------- Game corner (east of the kitchen, open, no walls) ----------
+  // Football video game on the big wall TV (CanvasTexture, ~10 fps), sofa + armchair + coffee table + rug + bean bag.
   buildGameroom() {
     const P = PLACES.gameroom; if (!P) return;
     const G = this.group; const M = this.luxMats();
     const zN = P.z0, gc = P.cx;
-    // döşəmə: lobbinin palıdı şimala davam edir + böyük xalça
+    // floor: the lobby oak continues north + large rug
     const fm = new THREE.MeshStandardMaterial({ color: '#e9dcc9', map: woodTex().clone(), roughness: 0.45 }); fm.map.repeat.set(1.6, 1.3);
     const fl = box(P.x1 - P.x0, 0.02, -5.5 - zN, fm, (P.x0 + P.x1) / 2, 0.005, (zN - 5.5) / 2, { cast: false }); G.add(fl);
     const pick = new THREE.Mesh(new THREE.PlaneGeometry(P.x1 - P.x0, P.z1 - zN), new THREE.MeshBasicMaterial({ visible: false }));
     pick.rotation.x = -Math.PI / 2; pick.position.set((P.x0 + P.x1) / 2, 0.03, (zN + P.z1) / 2); pick.userData.room = 'gameroom'; G.add(pick); this.pickables.push(pick);
     const rug = box(4.4, 0.012, 3.3, std('#3b4a63', { roughness: 1 }), gc, 0.026, -8.35, { cast: false }); G.add(rug);
     G.add(box(4.1, 0.004, 3.0, std('#5d7096', { roughness: 1 }), gc, 0.038, -8.35, { cast: false }));
-    // TV: divara bərkidilmiş, cənuba baxır
+    // TV: wall-mounted, facing south
     const T = P.tv, tvH = T.w * 9 / 16;
     G.add(box(T.w + 0.08, tvH + 0.08, 0.06, std('#0c0d10', { roughness: 0.3, metalness: 0.4 }), T.x, T.y - 0.04, T.z, { r: 0.015 }));
     this.tv = new FootballTV(11);
     this.tvTex = new THREE.CanvasTexture(this.tv.canvas); this.tvTex.colorSpace = THREE.SRGBColorSpace; this.tvTex.anisotropy = 4;
     const scr = new THREE.Mesh(new THREE.PlaneGeometry(T.w, tvH), new THREE.MeshBasicMaterial({ map: this.tvTex, toneMapped: false }));
     scr.position.set(T.x, T.y + tvH / 2, T.z + 0.035); G.add(scr); this.fx.push(scr); this.tvScreen = scr;
-    // TV altında konsol tumbası + konsol + sabit pult, səsgücləndiricilər
+    // media console under the TV + game console + spare controller, speakers
     const wal = M.walnut;
     G.add(box(2.4, 0.42, 0.45, wal, T.x, 0, zN + 0.35, { r: 0.02 }));
     G.add(box(0.38, 0.07, 0.3, std('#f4f4f4', { roughness: 0.3 }), T.x - 0.6, 0.42, zN + 0.35, { r: 0.02 }));
     G.add(box(0.03, 0.005, 0.2, std('#2f7bff', { roughness: 0.3 }), T.x - 0.6, 0.492, zN + 0.42, { cast: false }));
     G.add(box(0.16, 0.035, 0.09, MAT.dark, T.x + 0.5, 0.42, zN + 0.38, { r: 0.012 }));
     for (const sx of [-1, 1]) { const sp = prop('speaker', { h: 0.42 }); sp.position.set(T.x + sx * 1.05, 0.42, zN + 0.33); G.add(sp); }
-    // divan (şimala, TV-yə baxır), jurnal masası, kreslo, puf
+    // sofa (facing north, toward the TV), coffee table, armchair, bean bag
     const S = P.sofa;
-    const sofa = prop('couch', { w: S.w, colors: { Couch_Beige: '#b14a3a', Couch_BeigeDark: '#8a3528' } }); sofa.scale.set(1, 0.72, 0.55); sofa.position.set(S.x, 0, S.z); G.add(sofa); // model dərindir: yığcam divana çevrilir
+    const sofa = prop('couch', { w: S.w, colors: { Couch_Beige: '#b14a3a', Couch_BeigeDark: '#8a3528' } }); sofa.scale.set(1, 0.72, 0.55); sofa.position.set(S.x, 0, S.z); G.add(sofa); // model is deep: squashed into a compact sofa
     const ct = prop('coffee-table', { w: 1.1, colors: { wood: '#6a4028' } }); ct.position.set(gc, 0, -8.75); G.add(ct);
     const ctTop = ct.userData.size?.y || 0.28;
     G.add(box(0.15, 0.035, 0.09, MAT.dark, gc - 0.2, ctTop, -8.7, { r: 0.012 }));
     const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.09, 0.07, 16), M.ivory); bowl.position.set(gc + 0.28, ctTop + 0.035, -8.78); G.add(bowl);
     const arm = prop('armchair', { w: 1.0, colors: { Couch_Blue: '#3a4560' } }); arm.position.set(gc + 2.35, 0, -8.2); arm.rotation.y = -Math.PI / 2 - 0.55; G.add(arm);
-    // puf (bean bag): yastı kürə + qırış
+    // bean bag: flattened sphere + fold
     const bb = new THREE.Mesh(new THREE.SphereGeometry(0.42, 20, 14), std('#e9a23b', { roughness: 0.95 })); bb.scale.set(1, 0.55, 1); bb.position.set(gc - 2.45, 0.24, -9.05); bb.castShadow = true; G.add(bb);
     const bb2 = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 10), bb.material); bb2.scale.set(1, 0.75, 0.6); bb2.position.set(gc - 2.5, 0.48, -9.3); bb2.castShadow = true; G.add(bb2);
     const fl2 = prop('floor-lamp', { h: 1.7 }); fl2.position.set(gc + 3.0, 0, zN + 0.55); G.add(fl2);
     for (const [n, x, z, h] of [['plant-big', gc - 3.05, zN + 0.55, 1.6], ['plant-monstera', gc + 3.0, -4.0, 1.1]]) { const p = prop(n, { h }); p.position.set(x, 0, z); G.add(p); }
-    // asma lövhə
-    this.doorSign(G, '🎮  Oyun guşəsi', '#9D7BFF', gc - 2.6, 2.45, zN + 0.16, 0);
+    // hanging sign
+    this.doorSign(G, '🎮  Game corner', '#9D7BFF', gc - 2.6, 2.45, zN + 0.16, 0);
   }
 
   doorSign(G, text, color, x, y, z, rotY = 0, picto = false) {
@@ -869,7 +869,7 @@ export class Office {
       g.fillStyle = '#15171c'; roundRect(g, 4, 4, w - 8, h - 8, 26); g.fill();
       g.fillStyle = color; roundRect(g, 24, 30, 100, 100, 20); g.fill();
       g.fillStyle = '#fff'; g.textBaseline = 'middle';
-      if (picto) { // kişi + qadın piktoqramı
+      if (picto) { // man + woman pictogram
         g.beginPath(); g.arc(56, 56, 11, 0, Math.PI * 2); g.arc(94, 56, 11, 0, Math.PI * 2); g.fill();
         g.fillRect(46, 70, 20, 40); g.beginPath(); g.moveTo(94, 68); g.lineTo(108, 108); g.lineTo(80, 108); g.closePath(); g.fill();
         g.font = '800 84px -apple-system, sans-serif'; g.fillText(text, 160, 84);
@@ -897,13 +897,13 @@ export class Office {
       g.font = 'italic 600 40px "Marker Felt", "Comic Sans MS", cursive'; g.fillStyle = '#1f3b8a';
       if (kind === 'sprint') {
         g.fillText('Sprint 12 — MVP', 40, 70);
-        ['☐ Landing page', '☑ Auth + Stripe test', '☐ Onboarding (3 addım)', '☐ 7 günlük test'].forEach((t, i) => { g.fillStyle = i === 1 ? '#2e7d32' : '#222'; g.font = 'italic 34px "Marker Felt", cursive'; g.fillText(t, 50, 140 + i * 56); });
-        g.strokeStyle = '#c62828'; g.lineWidth = 5; g.beginPath(); g.arc(800, 220, 110, 0, Math.PI * 2); g.stroke(); g.fillStyle = '#c62828'; g.fillText('$ / ay ?', 720, 230);
+        ['☐ Landing page', '☑ Auth + Stripe test', '☐ Onboarding (3 steps)', '☐ 7-day trial'].forEach((t, i) => { g.fillStyle = i === 1 ? '#2e7d32' : '#222'; g.font = 'italic 34px "Marker Felt", cursive'; g.fillText(t, 50, 140 + i * 56); });
+        g.strokeStyle = '#c62828'; g.lineWidth = 5; g.beginPath(); g.arc(800, 220, 110, 0, Math.PI * 2); g.stroke(); g.fillStyle = '#c62828'; g.fillText('$ / mo ?', 720, 230);
       } else {
-        g.fillText('Trendlər · 14 gün', 40, 70);
+        g.fillText('Trends · 14 days', 40, 70);
         g.strokeStyle = color; g.lineWidth = 7; g.beginPath();
         for (let i = 0; i < 9; i++) { const px = 60 + i * 70, py = 420 - Math.sin(i * 0.8) * 70 - i * 22; i ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke();
-        g.fillStyle = '#222'; g.font = 'italic 30px "Marker Felt", cursive'; ['Reddit $35k → 8 Dek', 'Game Jam 1 Dek', 'Cloud9 $25k'].forEach((t, i) => g.fillText('• ' + t, 680, 150 + i * 54));
+        g.fillStyle = '#222'; g.font = 'italic 30px "Marker Felt", cursive'; ['Reddit $35k → 8 Dec', 'Game Jam 1 Dec', 'Cloud9 $25k'].forEach((t, i) => g.fillText('• ' + t, 680, 150 + i * 54));
       }
     });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.1), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.3 })); m.position.set(x, 1.5, z); G.add(m);
@@ -945,7 +945,7 @@ export class Office {
     screen.position.set(0, 1.35, 0.065); wb.add(screen); screen.userData.wallboard = true; this.pickables.push(screen);
     wb.position.set(r.cx + 1.2, 0.45, r.cz - HD + 0.25); G.add(wb);
     for (const sx of [-2.2, 2.2]) G.add(box(0.08, 0.45, 0.08, frameMat, r.cx + 1.2 + sx, 0, r.cz - HD + 0.25));
-    // dəyirmi iş masası: Baş agentin müvəqqəti köməkçiləri burada noutbukla işləyir (rəhbərlik otağına girmirlər)
+    // round work table: the Chief of Staff's temporary helpers work here on laptops (they don't enter the leadership room)
     const T = LOUNGE_TABLE, tx = r.cx + T.dx, tz = r.cz + T.dz;
     const t = prop('round-table', { w: 2.1 }); t.position.set(tx, 0, tz); G.add(t);
     const top = (t.userData.size?.y || 0.75) - 0.005;
@@ -974,19 +974,19 @@ export class Office {
       if (x > ENTRANCE.x - 2) continue;
       const p = prop(names[Math.floor(r() * names.length)], { h: 1.0 + r() * 0.4 }); p.position.set(x, 0, z); G.add(p);
     }
-    // (kabel lotokları kino kameranı örtdüyü üçün çıxarıldı)
+    // (cable trays removed because they blocked the cinema camera)
   }
 
-  // Lobbi: resepsiya masası, "Napoleon" loqo divarı, şüşə giriş qapısı, gözləmə guşəsi
+  // Lobby: reception desk, "Napoleon" logo wall, glass entrance door, waiting corner
   buildEntrance() {
     const G = this.group; const x0 = LOBBY.x0, x1 = LOBBY.x1, kx1 = PLACES.kitchen?.x1 ?? x1, cx = (x0 + kx1) / 2;
     const lobM = new THREE.MeshStandardMaterial({ color: '#efeae3', map: woodTex().clone(), roughness: 0.45 });
     lobM.map.repeat.set(2 * (x1 - x0) / 8.8, 2.5); lobM.color.set('#e9dcc9');
     G.add(box(x1 - x0, 0.02, 11, lobM, (x0 + x1) / 2, 0.005, 0, { cast: false }));
-    G.add(box(x1 - kx1, 0.02, FLOOR.maxZ - 5.5, lobM, (kx1 + x1) / 2, 0.005, (FLOOR.maxZ + 5.5) / 2, { cast: false })); // cənub-şərq: gözləmə guşəsi
-    // loqo divarı (şimalda, cənuba baxır)
+    G.add(box(x1 - kx1, 0.02, FLOOR.maxZ - 5.5, lobM, (kx1 + x1) / 2, 0.005, (FLOOR.maxZ + 5.5) / 2, { cast: false })); // south-east: waiting corner
+    // logo wall (north side, facing south)
     const wallZ = -5.3;
-    // loqo divarı qərbdə mətbəx qapısı üçün açıqdır
+    // logo wall is open on the west for the kitchen door
     const wa = (PLACES.kitchen?.doorX ?? x0 + 1.05) + 0.85, wb = kx1 - 0.06, wcx = (wa + wb) / 2;
     G.add(box(wb - wa, 3.2, 0.25, new THREE.MeshStandardMaterial({ color: '#2a2622', roughness: 0.7 }), wcx, 0, wallZ));
     const slat = new THREE.MeshStandardMaterial({ color: '#7a5636', roughness: 0.55 });
@@ -999,7 +999,7 @@ export class Office {
     });
     const lm = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.3), new THREE.MeshBasicMaterial({ map: logo, transparent: true, toneMapped: false }));
     lm.material.color.setScalar(1.35); lm.position.set(wcx, 2.05, wallZ + 0.2); G.add(lm);
-    // resepsiya masası (ağ korpus + palıd üst + işıqlı zolaq)
+    // reception desk (white body + oak top + light strip)
     const rz = wallZ + 2.0;
     const body = new THREE.Mesh(new RoundedBoxGeometry(3.6, 1.05, 0.8, 3, 0.08), new THREE.MeshStandardMaterial({ color: '#f4f2ee', roughness: 0.35 }));
     body.position.set(cx, 0.525, rz); body.castShadow = body.receiveShadow = true; G.add(body);
@@ -1008,12 +1008,12 @@ export class Office {
     const nm = canvasTex(512, 96, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#b8862b'; g.font = '700 54px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Napoleon', w / 2, h / 2); });
     const nmm = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.3), new THREE.MeshBasicMaterial({ map: nm, transparent: true })); nmm.position.set(cx, 0.65, rz + 0.405); G.add(nmm);
     const mon = prop('monitor', { w: 0.5 }); mon.position.set(cx + 0.9, 1.1, rz - 0.15); mon.rotation.y = Math.PI; G.add(mon);
-    // gözləmə guşəsi
-    const ex0 = kx1, ecx = (ex0 + x1) / 2; // cənub-şərq gözləmə guşəsi (WC-nin şərqi)
+    // waiting corner
+    const ex0 = kx1, ecx = (ex0 + x1) / 2; // south-east waiting corner (east of the WC)
     const sofa = prop('couch', { w: 2.2, colors: { Couch_Beige: '#6b5a4c', Couch_BeigeDark: '#4d4037' } }); sofa.position.set(ecx, 0, 9.6); sofa.rotation.y = Math.PI; G.add(sofa);
     const ct = prop('coffee-table', { w: 0.9, colors: { wood: '#8a6446' } }); ct.position.set(ecx, 0, 8.3); G.add(ct);
     for (const [n, x, z, h] of [['plant-big', kx1 - 0.7, wallZ + 0.8, 1.7], ['plant-tall', x0 + 2.15, wallZ + 0.65, 1.6], ['plant-monstera', x1 - 0.8, 4.3, 1.2], ['plant-snake', ex0 + 0.6, 5.0, 1.0], ['plant-big', x1 - 0.7, 10.9, 1.6], ['plant-tall', ex0 + 0.6, 10.9, 1.4]]) { const p = prop(n, { h }); p.position.set(x, 0, z); G.add(p); }
-    // şüşə giriş qapısı (şərq)
+    // glass entrance door (east)
     const ex = x1 - 0.1;
     for (const z of [-1.3, 1.3]) G.add(box(0.12, 2.7, 0.12, MAT.alu, ex, 0, z));
     G.add(box(0.14, 0.18, 2.74, MAT.alu, ex, 2.62, 0));
@@ -1021,7 +1021,7 @@ export class Office {
     G.add(box(1.2, 0.012, 2.2, std('#2b2f36', { roughness: 1 }), ex - 0.8, 0, 0, { cast: false }));
   }
 
-  // ---------- canlı yeniləmələr ----------
+  // ---------- live updates ----------
   setCounts(perRoom = {}) {
     for (const [key, s] of Object.entries(this.signs)) {
       const n = perRoom[key] || 0;
@@ -1062,7 +1062,7 @@ export class Office {
     }
     if (this.leds) this.leds.forEach((l, i) => { l.material.color.set(Math.sin(t * 3 + i * 1.7) > 0.2 ? '#B6FF3B' : '#25330e'); });
     if (this.arcadeScreen) this.arcadeScreen.material.color.setHSL((t * 0.05) % 1, 0.8, 0.55);
-    // WC kabin qapıları (hamar açılır/bağlanır) + yuyulma halqası
+    // WC stall doors (smooth open/close) + flush ring
     if (this.stalls) for (const s of this.stalls) {
       const want = s.open ? -1.75 : 0;
       if (Math.abs(s.ang - want) > 0.002) { s.ang += (want - s.ang) * Math.min(1, dt * 5); s.pivot.rotation.y = s.ang; }
@@ -1072,7 +1072,7 @@ export class Office {
         else { s.flush.scale.setScalar(0.6 + k * 1.2); s.flush.rotation.z = k * 6; s.flush.material.opacity = 0.85 * (1 - k); }
       }
     }
-    // TV: futbol oyunu, tekstur yalnız TV_FPS tezliyində yenilənir
+    // TV: football game, texture refreshed only at TV_FPS rate
     if (this.tv && this.tv.update(dt)) this.tvTex.needsUpdate = true;
     for (let f = 0; f < this.flags.length; f++) { const p = this.flags[f].geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setZ(i, Math.sin(t * 3 + x * 6 + f) * 0.06 * x); } p.needsUpdate = true; }
   }

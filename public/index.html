@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="az">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
@@ -18,64 +18,64 @@
     <svg viewBox="0 0 64 40" aria-hidden="true"><path d="M2 34C10 14 22 4 32 4s22 10 30 30c-10-5-19-7-30-7S12 29 2 34z" fill="#1d2740"/><path d="M8 31c8-3 16-4 24-4s16 1 24 4" stroke="#d6aa45" stroke-width="2.5" fill="none"/><circle cx="32" cy="17" r="5" fill="#ffd36b"/><circle cx="32" cy="17" r="2.2" fill="#ef3340"/></svg>
     <div>
       <h1>Napoleon HQ</h1>
-      <p><span id="conn"><i></i><span>Qoşulur…</span></span> · <span id="clock">--:--</span></p>
+      <p><span id="conn"><i></i><span>Connecting…</span></span> · <span id="clock">--:--</span></p>
     </div>
   </header>
 
   <div id="kpis">
-    <div class="kpi main"><b id="k-active">0</b><span>indi işləyir</span></div>
-    <div class="kpi"><b id="k-today">0</b><span>bu gün</span></div>
-    <div class="kpi"><b id="k-runs">0</b><span>run</span></div>
-    <div class="kpi" id="kpi-wait"><b id="k-wait">0</b><span>gözləyir</span></div>
+    <div class="kpi main"><b id="k-active">0</b><span>working now</span></div>
+    <div class="kpi"><b id="k-today">0</b><span>today</span></div>
+    <div class="kpi"><b id="k-runs">0</b><span>runs</span></div>
+    <div class="kpi" id="kpi-wait"><b id="k-wait">0</b><span>waiting</span></div>
   </div>
 
   <div id="stop" hidden></div>
 
   <aside id="roster">
-    <div class="title">Komanda</div>
+    <div class="title">Team</div>
     <div class="list"></div>
   </aside>
 
   <aside id="feed">
-    <div class="title"><i></i>Canlı lent <small>son 50 hadisə</small></div>
+    <div class="title"><i></i>Live feed <small>last 50 events</small></div>
     <div class="items"></div>
   </aside>
-  <button id="ticker"><i></i><span class="tx">Canlı lent</span></button>
+  <button id="ticker"><i></i><span class="tx">Live feed</span></button>
 
   <aside id="panel" aria-live="polite">
     <div class="grip"><i></i></div>
-    <button class="close" aria-label="Bağla">×</button>
+    <button class="close" aria-label="Close">×</button>
     <div class="body"></div>
   </aside>
 
   <div id="dock">
-    <button id="btn-roster" title="Komanda siyahısı">☰ <span>Komanda</span></button>
-    <button id="btn-jump" title="Otağa keç (1–9)" aria-haspopup="true" aria-expanded="false">◎ <span>Otaqlar</span></button>
-    <button id="btn-cinema" title="Kino kamera">◐ <span>Kino</span></button>
-    <button id="btn-home" title="Ümumi görünüş">⌂ <span>Ümumi</span></button>
-    <button id="btn-quality" title="Qrafika keyfiyyəti">✦ <span>Yüksək</span></button>
-    <button id="btn-labels" title="Etiketlər">Aa <span>Etiketlər</span></button>
+    <button id="btn-roster" title="Team list">☰ <span>Team</span></button>
+    <button id="btn-jump" title="Go to room (1–9)" aria-haspopup="true" aria-expanded="false">◎ <span>Rooms</span></button>
+    <button id="btn-cinema" title="Cinema camera">◐ <span>Cinema</span></button>
+    <button id="btn-home" title="Overview">⌂ <span>Overview</span></button>
+    <button id="btn-quality" title="Graphics quality">✦ <span>High</span></button>
+    <button id="btn-labels" title="Labels">Aa <span>Labels</span></button>
   </div>
 
-  <div id="jump" role="menu" hidden><div class="title">Otağa uç</div><div class="items"></div></div>
+  <div id="jump" role="menu" hidden><div class="title">Fly to room</div><div class="items"></div></div>
 
-  <div id="nav" aria-label="Kamera idarəsi">
-    <button data-nav="in" title="Yaxınlaşdır (+)">+</button>
-    <button data-nav="out" title="Uzaqlaşdır (−)">−</button>
-    <button data-nav="left" title="Sola fırlat (Q)">⟲</button>
-    <button data-nav="right" title="Sağa fırlat (E)">⟳</button>
-    <button data-nav="reset" title="Görünüşü sıfırla (R)">⌖</button>
+  <div id="nav" aria-label="Camera controls">
+    <button data-nav="in" title="Zoom in (+)">+</button>
+    <button data-nav="out" title="Zoom out (−)">−</button>
+    <button data-nav="left" title="Rotate left (Q)">⟲</button>
+    <button data-nav="right" title="Rotate right (E)">⟳</button>
+    <button data-nav="reset" title="Reset view (R)">⌖</button>
   </div>
 
   <div id="legend">
-    <span><i style="background:#3BE38B"></i>işləyir</span>
-    <span><i style="background:#FFB020"></i>icazə gözləyir</span>
-    <span><i style="background:#9AA6BF"></i>boşdadır</span>
-    <span><i style="background:#6C7AA0"></i>yatır</span>
-    <em>Sürüşdür / WASD: hərəkət · Sağ düymə / Q E: fırlat · Scroll: zoom · Klik: salam + məlumat · 2× klik: uç</em>
+    <span><i style="background:#3BE38B"></i>working</span>
+    <span><i style="background:#FFB020"></i>waiting for permission</span>
+    <span><i style="background:#9AA6BF"></i>idle</span>
+    <span><i style="background:#6C7AA0"></i>asleep</span>
+    <em>Drag / WASD: move · Right button / Q E: rotate · Scroll: zoom · Click: hello + info · Double-click: fly</em>
   </div>
 
-  <div id="loader"><div><svg viewBox="0 0 64 40"><path d="M2 34C10 14 22 4 32 4s22 10 30 30c-10-5-19-7-30-7S12 29 2 34z" fill="#1d2740"/><circle cx="32" cy="17" r="5" fill="#ffd36b"/></svg><p>Ofis açılır…</p><div class="bar"><i></i></div></div></div>
+  <div id="loader"><div><svg viewBox="0 0 64 40"><path d="M2 34C10 14 22 4 32 4s22 10 30 30c-10-5-19-7-30-7S12 29 2 34z" fill="#1d2740"/><circle cx="32" cy="17" r="5" fill="#ffd36b"/></svg><p>Opening the office…</p><div class="bar"><i></i></div></div></div>
 
   <script type="module" src="/js/main.js"></script>
 </body>

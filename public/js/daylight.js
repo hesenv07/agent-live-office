@@ -1,4 +1,4 @@
-// Ofisin saat qurşağına (office.config.json → timezone, location) bağlı gün/gecə: günəşin təxmini hündürlüyü.
+// Day/night tied to the office time zone (office.config.json → timezone, location): approximate sun elevation.
 import { OFFICE } from './office-config.js';
 
 const TZ = OFFICE.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -13,14 +13,14 @@ export function localNow(date = new Date()) {
   return { hour, doy, offset };
 }
 
-// k: 0 = gecə, 1 = tam gündüz (səhər/axşam alaqaranlığı arada)
+// k: 0 = night, 1 = full daylight (morning/evening twilight in between)
 export function daylight(date = new Date(), override = null) {
   const { hour, doy, offset } = localNow(date);
   const h = override ?? hour;
   const lat = (OFFICE.lat ?? 40) * Math.PI / 180;
-  const lon = OFFICE.lon ?? offset * 15; // location yoxdursa saat qurşağının mərkəzi
+  const lon = OFFICE.lon ?? offset * 15; // no location → centre of the time zone
   const B = (2 * Math.PI * (doy - 81)) / 365;
-  const eot = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B); // dəqiqə
+  const eot = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B); // minutes
   const noon = 12 + offset - lon / 15 - eot / 60;
   const decl = 23.44 * Math.sin((2 * Math.PI * (284 + doy)) / 365) * Math.PI / 180;
   const ha = (h - noon) * 15 * Math.PI / 180;

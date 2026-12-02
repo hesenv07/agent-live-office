@@ -1,4 +1,4 @@
-// Kiçik köməkçilər: format, escape, markdown → HTML, hash.
+// Small helpers: formatting, escaping, markdown → HTML, hashing.
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export function hash(str) {
@@ -7,31 +7,31 @@ export function hash(str) {
   return h >>> 0;
 }
 
-export const hhmm = (t) => (t ? new Date(t).toLocaleTimeString('az-AZ', { hour: '2-digit', minute: '2-digit', hour12: false }) : '—');
+export const hhmm = (t) => (t ? new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false }) : '—');
 
 export function ago(t, now = Date.now()) {
   if (!t) return '—';
   const s = Math.max(0, Math.round((now - t) / 1000));
-  if (s < 10) return 'indicə';
-  if (s < 60) return `${s} san əvvəl`;
+  if (s < 10) return 'just now';
+  if (s < 60) return `${s} s ago`;
   const m = Math.round(s / 60);
-  if (m < 60) return `${m} dəq əvvəl`;
+  if (m < 60) return `${m} min ago`;
   const h = Math.floor(m / 60);
-  return `${h} saat ${m % 60} dəq əvvəl`;
+  return `${h} h ${m % 60} min ago`;
 }
 
 export function until(t, now = Date.now()) {
   if (!t) return '—';
   const m = Math.max(0, Math.round((t - now) / 60000));
   const h = Math.floor(m / 60);
-  return h ? `${h} saat ${m % 60} dəq sonra` : `${m} dəq sonra`;
+  return h ? `in ${h} h ${m % 60} min` : `in ${m} min`;
 }
 
 export function dur(from, to = Date.now()) {
   if (!from) return '—';
   const m = Math.max(0, Math.round((to - from) / 60000));
   const h = Math.floor(m / 60);
-  return h ? `${h} s ${m % 60} dəq` : `${m} dəq`;
+  return h ? `${h} h ${m % 60} min` : `${m} min`;
 }
 
 export function num(n) {
@@ -41,7 +41,7 @@ export function num(n) {
   return String(n);
 }
 
-// Çox sadə markdown: başlıq, bənd, qalın, kod, link mətni.
+// Very simple markdown: headings, bullets, bold, code, link text.
 export function md(src) {
   if (!src) return '';
   const inline = (s) => esc(s)
@@ -64,13 +64,13 @@ export function md(src) {
 }
 
 export const STATUS = {
-  working: { label: 'İşləyir', color: '#3BE38B' },
-  waiting: { label: 'İcazə gözləyir', color: '#FFB020' },
-  idle: { label: 'Boşdadır', color: '#9AA6BF' },
-  sleeping: { label: 'Yatır', color: '#6C7AA0' },
+  working: { label: 'Working', color: '#3BE38B' },
+  waiting: { label: 'Waiting for permission', color: '#FFB020' },
+  idle: { label: 'Idle', color: '#9AA6BF' },
+  sleeping: { label: 'Asleep', color: '#6C7AA0' },
 };
 
 export const TOOL_AZ = {
-  Bash: 'Terminal', Read: 'Oxuyur', Edit: 'Redaktə', Write: 'Yazır', MultiEdit: 'Redaktə', Grep: 'Axtarış', Glob: 'Fayl axtarışı',
-  WebFetch: 'Veb', WebSearch: 'Veb axtarış', Agent: 'Subagent', Task: 'Subagent', TodoWrite: 'Plan', Skill: 'Skill',
+  Bash: 'Terminal', Read: 'Reading', Edit: 'Editing', Write: 'Writing', MultiEdit: 'Editing', Grep: 'Search', Glob: 'File search',
+  WebFetch: 'Web', WebSearch: 'Web search', Agent: 'Subagent', Task: 'Subagent', TodoWrite: 'Plan', Skill: 'Skill',
 };

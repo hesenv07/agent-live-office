@@ -1,4 +1,4 @@
-// GLB yükləmə, keş, prop klonlama, rəng dəyişmə. Bütün modellər lokal (public/models), CC0.
+// GLB loading, cache, prop cloning, recolouring. All models are local (public/models), CC0.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -27,8 +27,8 @@ export async function preload(onProgress) {
   let done = 0; const total = FURNITURE.length + PEOPLE.length;
   const tick = () => onProgress && onProgress(++done / total);
   await Promise.all([
-    ...FURNITURE.map(async (n) => { try { furn.set(n, (await load(`/models/furniture/${n}.glb`)).scene); } catch (e) { console.warn('model yoxdur', n, e); } tick(); }),
-    ...PEOPLE.map(async (n) => { try { await load(`/models/people/${n}.glb`); } catch (e) { console.warn('model yoxdur', n, e); } tick(); }),
+    ...FURNITURE.map(async (n) => { try { furn.set(n, (await load(`/models/furniture/${n}.glb`)).scene); } catch (e) { console.warn('model missing', n, e); } tick(); }),
+    ...PEOPLE.map(async (n) => { try { await load(`/models/people/${n}.glb`); } catch (e) { console.warn('model missing', n, e); } tick(); }),
   ]);
 }
 
@@ -37,12 +37,12 @@ const size = new THREE.Vector3();
 const center = new THREE.Vector3();
 
 /**
- * Mebel klonu. opts:
- *  w|h|d   – hədəf ölçü (metr) bu oxa görə miqyas (biri kifayətdir)
- *  colors  – { materialAdı|'*': '#hex' } rəng dəyişmə
- *  rot     – y fırlanma (radian)
- *  shadow  – kölgə (default true)
- * Pivot: alt mərkəz (y=0), x/z mərkəzlənir.
+ * Furniture clone. opts:
+ *  w|h|d   – target size (metres), scales along that axis (one is enough)
+ *  colors  – { materialName|'*': '#hex' } recolouring
+ *  rot     – y rotation (radians)
+ *  shadow  – shadows (default true)
+ * Pivot: bottom centre (y=0), x/z centred.
  */
 export function prop(name, opts = {}) {
   const src = furn.get(name);

@@ -1,6 +1,6 @@
-// Ofisin plan-sxemi (metr). Otaqlar server-dən gələn şöbə siyahısından AVTOMATİK qurulur:
-// arxa sıra: [şöbə0, Rəhbərlik, şöbə1, şöbə4, şöbə6…]; ön sıra: [şöbə2, Lounge, şöbə3, şöbə5, …].
-// Bütün obyektlər yerində dəyişdirilir (import edən modullar eyni referansı görür).
+// Office floor plan (metres). Rooms are built AUTOMATICALLY from the department list sent by the server:
+// back row: [dept0, Executive, dept1, dept4, dept6…]; front row: [dept2, Lounge, dept3, dept5, …].
+// All objects are mutated in place (importing modules see the same reference).
 
 export const ROOM_HW = 5.25, ROOM_HD = 4.5, COL_W = 11.5, ROW_Z = 6.5;
 export const WALL_H = 2.7;
@@ -10,15 +10,15 @@ export const FLOOR = { minX: -17.6, maxX: 19.6, minZ: -11.8, maxZ: 11.8 };
 export const ENTRANCE = { x: 19.2, z: 0 };
 export const LOBBY = { x0: 17, x1: 25 };
 export const LAYOUT = { cols: 3, sig: '' };
-// Otaq olmayan yerlər (mətbəx, WC): plan() üçün inside/outside qapı nöqtələri + daxili nöqtələr
+// Non-room places (kitchen, WC): inside/outside door points for plan() + interior points
 export const PLACES = {};
 
 const FIXED = {
-  boss: { name: 'Rəhbərlik', short: 'HQ', color: '#FFD36B', floor: '#dccbaa' },
-  lounge: { name: 'Toplantı otağı', short: 'LOUNGE', color: '#C9A8FF', floor: '#d3cadb' },
+  boss: { name: 'Executive', short: 'HQ', color: '#FFD36B', floor: '#dccbaa' },
+  lounge: { name: 'Meeting room', short: 'LOUNGE', color: '#C9A8FF', floor: '#d3cadb' },
 };
 
-// şöbə rəngindən yumşaq döşəmə rəngi
+// soft floor colour derived from the department colour
 function floorTint(hex) {
   const n = parseInt(hex.slice(1), 16);
   const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
@@ -32,9 +32,9 @@ export function buildLayout(rooms) {
   for (const k of Object.keys(ROOMS)) delete ROOMS[k];
   for (const k of Object.keys(DEPT)) delete DEPT[k];
   Object.assign(DEPT, FIXED);
-  ROOMS.boss = { col: 1, row: 'back', door: 3.4 }; // qapı ön otağa (katibə) açılır
+  ROOMS.boss = { col: 1, row: 'back', door: 3.4 }; // door opens into the front room (secretary)
   ROOMS.lounge = { col: 1, row: 'front', door: -3.4 };
-  // yerləşdirmə: 0→arxa0, 1→arxa2, 2→ön0, 3→ön2, sonra sağa doğru cüt-cüt
+  // placement: 0→back0, 1→back2, 2→front0, 3→front2, then pairwise to the right
   depts.forEach((d, i) => {
     let col, row;
     if (i === 0) { col = 0; row = 'back'; } else if (i === 1) { col = 2; row = 'back'; }
@@ -51,12 +51,12 @@ export function buildLayout(rooms) {
     const s = r.row === 'back' ? 1 : -1;
     r.doorSide = s;
     r.inside = { x: r.cx + r.door, z: r.cz + s * (ROOM_HD - 0.7) };
-    r.outside = { x: r.cx + r.door, z: -s * 1.1 }; // dəhlizdə, qapının öz tərəfi
+    r.outside = { x: r.cx + r.door, z: -s * 1.1 }; // in the corridor, on the door's own side
   }
   LAYOUT.cols = maxCol + 1;
   FLOOR.minX = -COL_W - ROOM_HW - 0.85;
   const edge = (maxCol - 1) * COL_W + ROOM_HW;
-  LOBBY.x0 = edge + 0.7; LOBBY.x1 = edge + 0.7 + PLACE_W + GAME_W;   // resepsiya / lobbi + oyun guşəsi
+  LOBBY.x0 = edge + 0.7; LOBBY.x1 = edge + 0.7 + PLACE_W + GAME_W;   // reception / lobby + game corner
   FLOOR.maxX = LOBBY.x1;
   ENTRANCE.x = FLOOR.maxX - 0.4; ENTRANCE.z = 0;
   buildPlaces();
@@ -64,13 +64,13 @@ export function buildLayout(rooms) {
   return LAYOUT.sig;
 }
 
-// Oturacaqlar: şöbədə 4×2 = 8 masa. Personaj kreslodadır, -z-yə (monitora) baxır.
+// Seating: 4×2 = 8 desks per department. The character sits in the chair, facing -z (the monitor).
 const STAFF = [-3.75, -1.25, 1.25, 3.75].flatMap((x) => [{ x, z: -2.5 }, { x, z: 1.0 }])
   .sort((a, b) => a.z - b.z || a.x - b.x);
 
-// Rəhbərlik (boss) otağı: YALNIZ founder (taxt-masa) + Baş agent. Ön otaqda katibə.
-// Plan (otaq mərkəzinə nisbətən): qapı x=+3.4 → ön otaq (x>1.7, z>-0.9+cz) → şüşə arakəsmədə keçid x=2.45.
-export const BOSS_PLAN = { gateX: 2.45, partX: 1.7, partZ: 0.9 /* cz + partZ = arakəsmə */, deskX: -1.7, deskZ: -1.4, chiefX: 3.6, chiefZ: -2.7 };
+// Executive (boss) room: ONLY the founder (throne desk) + the Chief of Staff. Secretary in the front room.
+// Plan (relative to the room centre): door x=+3.4 → front room (x>1.7, z>-0.9+cz) → gap in the glass partition at x=2.45.
+export const BOSS_PLAN = { gateX: 2.45, partX: 1.7, partZ: 0.9 /* cz + partZ = partition */, deskX: -1.7, deskZ: -1.4, chiefX: 3.6, chiefZ: -2.7 };
 
 function bossSeats(r) {
   const B = BOSS_PLAN, cx = r.cx, cz = r.cz;
@@ -82,8 +82,8 @@ function bossSeats(r) {
   }];
 }
 
-// Toplantı otağı: Baş agentin müvəqqəti köməkçiləri (boss şöbəsinə düşən session/subagent-lər)
-// dəyirmi masada noutbukla oturur — rəhbərlik otağına heç kim girmir.
+// Meeting room: the Chief of Staff's temporary helpers (sessions/subagents that land in the boss department)
+// sit at the round table with laptops — nobody enters the leadership room.
 export const LOUNGE_TABLE = { dx: -0.6, dz: 1.0, r: 1.45, n: 6 };
 function loungeSeats(r) {
   const T = LOUNGE_TABLE, c = { x: r.cx + T.dx, z: r.cz + T.dz };
@@ -91,7 +91,7 @@ function loungeSeats(r) {
   const ring = (a, rad = 2.45) => ({ x: c.x + Math.cos(a) * rad, z: c.z + Math.sin(a) * rad });
   return Array.from({ length: T.n }, (_, i) => {
     const a = (i / T.n) * Math.PI * 2 + 0.3;
-    // qapıdan masa ətrafı ilə (qısa istiqamətdə) stula
+    // from the door around the table (the short way) to the chair
     let d = ((a - door + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
     const steps = Math.max(1, Math.ceil(Math.abs(d) / 0.55));
     const arc = Array.from({ length: steps + 1 }, (_, k) => ring(door + (d * k) / steps));
@@ -104,7 +104,7 @@ function loungeSeats(r) {
     };
   });
 }
-// Otaqlar dolu olanda: toplantı otağının şərq tərəfində ayaq üstə yerlər (üst-üstə düşmür)
+// When rooms are full: standing spots on the east side of the meeting room (no overlap)
 export function overflowSpots() {
   const r = ROOMS.lounge; if (!r) return [];
   const out = [];
@@ -132,7 +132,7 @@ export function seatsFor(key) {
   });
 }
 
-// Founder: böyük taxt-masa, qapıya (kameraya) baxır.
+// Founder: big throne desk, facing the door (camera).
 export function founderSeat() {
   const r = ROOMS.boss, B = BOSS_PLAN;
   const x = r.cx + B.deskX, deskZ = r.cz + B.deskZ;
@@ -141,43 +141,43 @@ export function founderSeat() {
     approach: [{ x: r.cx + B.gateX, z: r.inside.z - 0.2 }, { x: r.cx + B.gateX, z: r.cz + B.partZ - 0.7 }, { x: r.cx + 1.0, z: deskZ - 2.0 }, { x, z: deskZ - 2.0 }],
   };
 }
-// Katibə: ön otaqda, CEO ofisinin qapısı yanında
+// Secretary: in the front room, next to the CEO office door
 export function secretarySeat() {
   const r = ROOMS.boss;
   const x = r.cx + 4.25, deskZ = r.cz + 2.45;
   return { id: 'secretary', room: 'boss', index: 0, desk: { x, z: deskZ }, seat: { x, z: deskZ - 0.78 }, heading: 0, approach: [{ x: r.cx + 3.4, z: r.inside.z }, { x, z: r.inside.z }] };
 }
 
-// Mətbəx (lobbinin şimalı, loqo divarının arxası), WC (lobbinin cənubu) və açıq oyun guşəsi (mətbəxin şərqi).
-// Mətbəx/WC qapıları qərb tərəfdədir; oyun guşəsinin divarı yoxdur (cənub tərəfi lobbiyə açıqdır).
-export const PLACE_W = 8.8;     // mətbəx / WC eni
-export const GAME_W = 7.0;      // oyun guşəsinin eni
+// Kitchen (north of the lobby, behind the logo wall), WC (south of the lobby) and the open game corner (east of the kitchen).
+// Kitchen/WC doors are on the west side; the game corner has no walls (its south side opens onto the lobby).
+export const PLACE_W = 8.8;     // kitchen / WC width
+export const GAME_W = 7.0;      // game corner width
 function buildPlaces() {
   for (const k of Object.keys(PLACES)) delete PLACES[k];
   const x0 = LOBBY.x0, x1 = x0 + PLACE_W, kx = x0 + 1.05;
   const north = -ROW_Z - ROOM_HD;              // -11
   PLACES.kitchen = {
-    key: 'kitchen', name: 'Mətbəx', x0, x1, z0: north, z1: -5.3, doorX: kx,
+    key: 'kitchen', name: 'Kitchen', x0, x1, z0: north, z1: -5.3, doorX: kx,
     outside: { x: kx, z: -0.8 }, inside: { x: kx, z: -6.3 },
-    // piştaxta qarşısında dayanma yerləri (şimala baxır)
+    // standing spots in front of the counter (facing north)
     spots: [{ x: x0 + 2.9, z: north + 1.35, heading: Math.PI, what: 'coffee' }, { x: x0 + 4.25, z: north + 1.35, heading: Math.PI, what: 'tea' },
       { x: x0 + 5.6, z: north + 1.35, heading: Math.PI, what: 'tea' }, { x: x0 + 6.9, z: north + 1.35, heading: Math.PI, what: 'coffee' }],
     lane: north + 1.35,
     table: { x: x0 + 4.9, z: -7.75 },
   };
-  // WC: kabinlər şimal divarı boyu (qapıları cənuba — kameraya baxır), 2 pissuar qapının yanında, lavabolar qərb divarında.
+  // WC: stalls along the north wall (doors face south — towards the camera), 2 urinals by the door, sinks on the west wall.
   const zN = 5.3, south = ROW_Z + ROOM_HD;     // 11
-  const STALL_D = 1.8, front = zN + STALL_D;   // kabin qapılarının xətti
+  const STALL_D = 1.8, front = zN + STALL_D;   // line of the stall doors
   const edges = [4.2, 5.7, 7.2, PLACE_W - 0.06].map((v) => x0 + v);
   const stalls = edges.slice(1).map((e, i) => {
     const sx = (edges[i] + e) / 2;
     return {
       x: sx, left: edges[i], right: e, front,
-      doorX0: sx - 0.36, doorW: 0.72,                // menteşə qərbdə, qapı çölə (cənuba) açılır
-      out: { x: sx, z: front + 0.65 },               // qapının qarşısı (keçid)
-      in: { x: sx, z: front - 0.45 },                // kabinin içi, qapının arxası
-      stand: { x: sx, z: zN + 1.05 },                // unitazın qarşısı (dönüb oturur)
-      seat: { x: sx, z: zN + 0.6 },                  // oturma nöqtəsi (cənuba baxır)
+      doorX0: sx - 0.36, doorW: 0.72,                // hinge on the west, door opens outward (south)
+      out: { x: sx, z: front + 0.65 },               // in front of the door (aisle)
+      in: { x: sx, z: front - 0.45 },                // inside the stall, behind the door
+      stand: { x: sx, z: zN + 1.05 },                // in front of the toilet (turns around and sits)
+      seat: { x: sx, z: zN + 0.6 },                  // sitting point (facing south)
       toilet: { x: sx, z: zN + 0.42 },
     };
   });
@@ -188,24 +188,24 @@ function buildPlaces() {
     outside: { x: kx, z: 0.8 }, inside: { x: kx, z: 6.3 },
     lane: front + 0.65, stalls, urinals, sinks, stallD: STALL_D,
   };
-  // Oyun guşəsi (açıq): TV şimal divarında (cənuba, kameraya baxır), divan onun qarşısında şimala baxır
+  // Game corner (open): TV on the north wall (facing south, towards the camera), sofa in front of it facing north
   const gx0 = x1, gx1 = gx0 + GAME_W, gc = (gx0 + gx1) / 2;
   const sofaZ = -7.05;
   PLACES.gameroom = {
-    key: 'gameroom', name: 'Oyun guşəsi', open: true, x0: gx0, x1: gx1, z0: north, z1: -3.2, cx: gc,
+    key: 'gameroom', name: 'Game corner', open: true, x0: gx0, x1: gx1, z0: north, z1: -3.2, cx: gc,
     outside: { x: gc - 1.9, z: -0.9 }, inside: { x: gc - 1.9, z: -3.7 },
     tv: { x: gc, z: north + 0.16, w: 2.5, y: 1.0 },
     sofa: { x: gc, z: sofaZ, w: 2.3 },
-    // divanın qarşısına qərb ucundan dolanır
+    // walks round to the front of the sofa via its west end
     around: [{ x: gc - 1.9, z: sofaZ + 1.1 }, { x: gc - 1.9, z: sofaZ - 0.95 }],
     seats: [-0.66, 0, 0.66].map((dx) => ({ x: gc + dx, z: sofaZ + 0.05, front: { x: gc + dx, z: sofaZ - 0.95 }, heading: Math.PI })),
     watch: [{ x: gc - 0.45, z: sofaZ + 1.35, heading: Math.PI }, { x: gc + 0.55, z: sofaZ + 1.45, heading: Math.PI + 0.12 }],
   };
-  PLACES.lobby = { key: 'lobby', name: 'Lobbi', x0, x1: LOBBY.x1, outside: { x: x0 + 1.6, z: 0 }, inside: { x: x0 + 1.6, z: 0 } };
+  PLACES.lobby = { key: 'lobby', name: 'Lobby', x0, x1: LOBBY.x1, outside: { x: x0 + 1.6, z: 0 }, inside: { x: x0 + 1.6, z: 0 } };
 }
 
-// Persona-lar. Bütün işçilər (daimi heyət + canlı agentlər) KİŞİDİR. Ofisdə yalnız iki qadın var:
-// xidmətçi (təmizlikçi) və founder-in katibəsi — onlar agent deyil, NPC-dir.
+// Personas. All staff (permanent crew + live agents) are MEN. There are only two women in the office:
+// the cleaner and the founder's secretary — they are NPCs, not agents.
 export const MALE_MODELS = ['suit-man', 'hoodie-man', 'casual-man', 'punk-man', 'beard-man'];
 const TO_MALE = { 'casual-woman': 'casual-man', 'dress-woman': 'suit-man', 'punk-woman': 'punk-man', 'field-woman': 'beard-man' };
 export const maleModel = (m, h = 0) => (MALE_MODELS.includes(m) ? m : TO_MALE[m] || MALE_MODELS[h % MALE_MODELS.length]);
@@ -221,17 +221,17 @@ export const EPHEMERAL = [
 export const SPECIAL_PERSONAS = {
   founder: { title: 'Founder · CEO', model: 'suit-man', props: [], desk: ['dual'], cloth: { Suit: '#141a2e', Tie: '#c9a032', White: '#f4f1ea' }, skin: 2, hair: 0 },
   chief: { title: 'Chief of staff', model: 'casual-man', props: ['headset'], hand: 'tablet', desk: ['dual', 'tablet'], cloth: { White: '#dfe8f5', LightBlue: '#2c3446' }, skin: 1, hair: 4 },
-  // Katibə: zərif xarici qadın — tünd göy dar biznes don, qızılı sarı saç, qara daban ayaqqabı
-  secretary: { title: 'Founder-in katibəsi', model: 'dress-woman', props: [], desk: ['monitor'], cloth: { LimeGreen: '#1c2338', Brown: '#121212', Gold: '#d8b25a' }, skin: 0, hairColor: '#e2c27e' },
-  // Xidmətçi: firuzəyi forma, boz şalvar
-  cleaner: { title: 'Xidmətçi', model: 'casual-woman', props: [], cloth: { White: '#2f8f88', Orange: '#3d4452', Grey: '#e6e6e6', Brown: '#2f8f88' }, skin: 1, hairColor: '#2a1b12' },
+  // Secretary: elegant foreign woman — dark navy fitted business dress, golden blonde hair, black heels
+  secretary: { title: "Founder's secretary", model: 'dress-woman', props: [], desk: ['monitor'], cloth: { LimeGreen: '#1c2338', Brown: '#121212', Gold: '#d8b25a' }, skin: 0, hairColor: '#e2c27e' },
+  // Cleaner: turquoise uniform, grey trousers
+  cleaner: { title: 'Cleaner', model: 'casual-woman', props: [], cloth: { White: '#2f8f88', Orange: '#3d4452', Grey: '#e6e6e6', Brown: '#2f8f88' }, skin: 1, hairColor: '#2a1b12' },
 };
 export const PEOPLE_MODELS = ['suit-man', 'hoodie-man', 'casual-man', 'casual-woman', 'dress-woman', 'punk-woman', 'punk-man', 'beard-man', 'field-woman'];
 export const DEFAULT_DESKS = [['monitor'], ['dual'], ['laptop', 'papers'], ['monitor', 'papers'], ['dual'], ['monitor'], ['laptop'], ['dual', 'papers']];
 export const SKIN = ['#f3cfb3', '#e2b08b', '#c98d63', '#9a6340', '#6b4128'];
 export const HAIR = ['#2a1b12', '#4b2e1c', '#7a4a2a', '#c99a5b', '#141414', '#8c3b22', '#8d8d8d', '#3b3027'];
 
-// Biznes-casual geyim: model → material rolları (top/bottom/shoes/hair əlavə)
+// Business-casual outfits: model → material roles (plus top/bottom/shoes/hair)
 export const OUTFIT_ROLES = {
   'suit-man': { top: ['Suit'], shirt: ['White'], shoes: ['Black'], tie: ['Tie'] },
   'hoodie-man': { top: ['Purple'], bottom: ['LightBlue'], shirt: ['White'] },

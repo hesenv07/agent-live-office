@@ -1,10 +1,10 @@
 node_modules/
 .DS_Store
 logs/
-# şəxsi ayarlar və yalnız lokal şəkillər (portret və s.)
+# personal settings and local-only images (portrait etc.)
 office.config.json
 public/img/local/
-# ağır media: ekran görüntüləri və tanıtım videoları
+# heavy media: screenshots and promo videos
 screenshots/
 releases/
 test-results/

@@ -1,5 +1,5 @@
-// Napoleon HQ server konfiqurasiyası. Bütün yollar və şəxsi ayarlar buradan.
-// Ayarlar: office.config.json (git-ə düşmür) → yoxdursa default-lar. Nümunə: office.config.example.json.
+// Napoleon HQ server configuration. All paths and personal settings live here.
+// Settings: office.config.json (git-ignored) → defaults if missing. Example: office.config.example.json.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -13,52 +13,52 @@ export const OFFICE_DIR = path.resolve(here, '..');
 const CONFIG_FILE = process.env.OFFICE_CONFIG || path.join(OFFICE_DIR, 'office.config.json');
 let user = {};
 try { user = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')); } catch (e) {
-  if (e.code !== 'ENOENT') console.warn(`${CONFIG_FILE} oxunmadı:`, e.message);
+  if (e.code !== 'ENOENT') console.warn(`could not read ${CONFIG_FILE}:`, e.message);
 }
 
-// "~/x" və nisbi yollar (office qovluğuna görə) → mütləq yol
+// "~/x" and relative paths (relative to the office folder) → absolute path
 const resolvePath = (p) => (p ? path.resolve(OFFICE_DIR, String(p).replace(/^~(?=$|\/)/, HOME)) : null);
 
 export const CONFIG_PATH = CONFIG_FILE;
 export const NAME = user.name || 'Napoleon HQ';
 export const TIMEZONE = user.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-// Agent şirkətinin qovluğu (departments/, reports/, logs/, bin/schedule.sh). Yoxdursa ofis yalnız session-ları göstərir.
+// Agent company folder (departments/, reports/, logs/, bin/schedule.sh). Without it the office shows sessions only.
 export const COMPANY = resolvePath(process.env.COMPANY_DIR || user.companyDir) || path.resolve(OFFICE_DIR, '..', 'agent-company');
 export const PROJECTS = resolvePath(process.env.CLAUDE_PROJECTS_DIR) || path.join(HOME, '.claude', 'projects');
-export const HOST = process.env.HOST || user.host || '127.0.0.1'; // default yalnız lokal
+export const HOST = process.env.HOST || user.host || '127.0.0.1'; // local-only by default
 export const PORT = Number(process.env.PORT || user.port || 4242);
 
-// Claude Code layihə qovluğu adı = cwd, "/" və "." "-" ilə əvəz olunur.
+// Claude Code project folder name = cwd with "/" and "." replaced by "-".
 export const encodeCwd = (p) => p.replace(/[/.]/g, '-');
 
-// Hansı Claude Code session-ları ofisdə görünür:
-//   watchAll: true  → bütün session-lar (config yoxdursa default)
-//   yoxsa yalnız companyDir (alt qovluqları ilə) + watchCwds (dəqiq) + watchPrefixes (alt qovluqları ilə)
+// Which Claude Code sessions appear in the office:
+//   watchAll: true  → all sessions (default when there is no config)
+//   otherwise only companyDir (with subfolders) + watchCwds (exact) + watchPrefixes (with subfolders)
 export const WATCH_ALL = user.watchAll ?? !user.companyDir;
 export const INCLUDE_CWDS = [COMPANY, ...(user.watchCwds || []).map(resolvePath)];
 export const PREFIX_CWDS = [COMPANY, ...(user.watchPrefixes || []).map(resolvePath)];
 
-// Şöbə qovluğu olmayan yolları şöbəyə bağlamaq: [{ "match": "regex", "dept": "games" }]
+// Map paths outside department folders to a department: [{ "match": "regex", "dept": "games" }]
 export const DEPT_RULES = (user.deptRules || []).map((r) => ({ re: new RegExp(r.match, 'i'), dept: r.dept }));
 
-export const ACTIVE_MS = 2 * 60e3;   // aktiv: son 2 dəq
-export const IDLE_MS = 30 * 60e3;    // boş: 2–30 dəq
-export const WAIT_MS = 25e3;         // tool cavabsız > 25 san → icazə gözləyir (?)
-export const LINGER_MS = 10 * 60e3;  // bitmiş agent 10 dəq masada qalır, sonra çıxır
+export const ACTIVE_MS = 2 * 60e3;   // active: last 2 min
+export const IDLE_MS = 30 * 60e3;    // idle: 2–30 min
+export const WAIT_MS = 25e3;         // tool unanswered > 25 s → waiting for permission (?)
+export const LINGER_MS = 10 * 60e3;  // a finished agent stays at the desk 10 min, then leaves
 
-// Rəhbərlik və lounge sabitdir; şöbələr departments/*-dən avtomatik tapılır (departments.js).
-export const BOSS = { key: 'boss', name: 'Rəhbərlik', color: '#FFD36B' };
+// Executive and lounge are fixed; departments are discovered from departments/* (departments.js).
+export const BOSS = { key: 'boss', name: 'Executive', color: '#FFD36B' };
 export const PALETTE = ['#35E0FF', '#FFB020', '#B6FF3B', '#FF5B8A', '#9D7BFF', '#3BE3C4', '#FF7A3B', '#5B9BFF'];
 export const DEPARTMENTS_DIR = path.join(COMPANY, 'departments');
-// launchd cədvəli: bin/schedule.sh status çıxışında bu prefix-li label-lar
+// launchd schedule: labels with this prefix in the `bin/schedule.sh status` output
 export const SCHEDULE_PREFIX = user.scheduleLabelPrefix || 'com.agentcompany';
-// İstəyə bağlı oyun layihəsi: KPI-da art sayı + son Playwright nəticəsi
+// Optional game project: art count + last Playwright result in the KPIs
 export const GAME_DIR = resolvePath(process.env.GAME_DIR || user.gameDir);
 export const ART_DIR = GAME_DIR ? path.join(GAME_DIR, 'public/assets/art') : null;
-export const POLL_MS = 2000;   // fs.watch-a əlavə polling
+export const POLL_MS = 2000;   // polling on top of fs.watch
 
-// Brauzerə gedən ayarlar (/js/office-config.js)
+// Settings sent to the browser (/js/office-config.js)
 export const CLIENT = {
   name: NAME,
   timezone: TIMEZONE,

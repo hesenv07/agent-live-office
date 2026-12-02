@@ -1,4 +1,4 @@
-// Napoleon HQ server: 127.0.0.1:4242. Statik fayllar + /api/state + /api/events (SSE).
+// Napoleon HQ server: 127.0.0.1:4242. Static files + /api/state + /api/events (SSE).
 import http from 'node:http';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
@@ -25,8 +25,8 @@ function buildFounder(founderLast, now) {
   const h = Number(new Date().toLocaleString('en-GB', { timeZone: TIMEZONE, hour: '2-digit', hour12: false }));
   const status = since < 10 * 60e3 ? 'working' : (h >= 1 && h < 7 && since > 90 * 60e3) ? 'sleeping' : 'idle';
   return {
-    id: 'founder', kind: 'human', role: 'founder', name: CLIENT.founder.name, dept: 'boss', status, model: 'insan (CEO)',
-    activity: founderLast ? `Son mesaj: ${new Date(founderLast).toTimeString().slice(0, 5)}` : 'Bu gün mesaj yoxdur',
+    id: 'founder', kind: 'human', role: 'founder', name: CLIENT.founder.name, dept: 'boss', status, model: 'human (CEO)',
+    activity: founderLast ? `Last message: ${new Date(founderLast).toTimeString().slice(0, 5)}` : 'No messages today',
     lastAt: founderLast || null, tool: null,
   };
 }
@@ -38,10 +38,10 @@ async function recompute() {
   const comp = await company.snapshot();
   const { agents, founderLast } = sessions.agents(now);
 
-  // -p (runner) session-ları runner personajına birləşir
+  // -p (runner) sessions merge into their runner character
   const roster = comp.roster.map((r) => ({ ...r }));
   const list = [];
-  const alias = new Map(); // session id → göstərilən personaj id (feed üçün)
+  const alias = new Map(); // session id → displayed character id (for the feed)
   for (const a of agents) {
     if (a.kind === 'runner-session') {
       const r = roster.find((x) => x.kind === 'runner' && ((x.runnerPrompt && a.promptKey && a.promptKey.startsWith(x.runnerPrompt)) || (x.status === 'working' && x.lockDept)));
@@ -55,12 +55,12 @@ async function recompute() {
     if (a.status === 'gone') continue;
     list.push(a);
   }
-  if (!list.some((a) => a.role === 'chief')) list.unshift({ id: 'chief', kind: 'session', role: 'chief', name: 'Baş agent', dept: 'boss', status: 'idle', activity: 'Bu gün session yoxdur' });
+  if (!list.some((a) => a.role === 'chief')) list.unshift({ id: 'chief', kind: 'session', role: 'chief', name: 'Chief of Staff', dept: 'boss', status: 'idle', activity: 'No session today' });
   const all = [buildFounder(founderLast, now), ...roster, ...list];
   for (const a of list) todaySeen.add(a.id);
   for (const r of roster) if (r.kind === 'runner' && r.status !== 'sleeping') todaySeen.add(r.id);
 
-  // Canlı lent: son 50 hadisə, agent adı/otağı ilə
+  // Live feed: last 50 events, with agent name/room
   const byId = new Map(all.map((a) => [a.id, a]));
   const feed = [];
   const evs = [...sessions.feed].sort((x, y) => y.t - x.t);
@@ -98,30 +98,30 @@ function broadcast() {
 }
 
 let timer = null; let running = false; let pending = false;
-function schedule(delay = 1000) { // debounce ~1 san
+function schedule(delay = 1000) { // debounce ~1 s
   if (timer) return;
   timer = setTimeout(async () => {
     timer = null;
     if (running) { pending = true; return; }
     running = true;
-    try { await recompute(); } catch (e) { console.error('recompute xətası:', e.message); }
+    try { await recompute(); } catch (e) { console.error('recompute error:', e.message); }
     running = false;
     if (pending) { pending = false; schedule(200); }
   }, delay);
 }
 
-// Watcher-lər (macOS FSEvents recursive)
+// Watchers (macOS FSEvents recursive)
 function watch(dir, filter) {
-  if (!fs.existsSync(dir)) return; // companyDir olmaya bilər
+  if (!fs.existsSync(dir)) return; // companyDir may not exist
   try {
     fs.watch(dir, { recursive: true, persistent: true }, (_ev, f) => { if (!filter || (f && filter(String(f)))) schedule(); });
-  } catch (e) { console.warn('watch alınmadı:', dir, e.message); }
+  } catch (e) { console.warn('watch failed:', dir, e.message); }
 }
 watch(PROJECTS, (f) => f.endsWith('.jsonl'));
 watch(path.join(COMPANY, 'departments'), (f) => (/state\/|\.md$|office\.json$|\.png$|test-results/.test(f) || !f.includes('/')) && !f.includes('node_modules'));
 watch(path.join(COMPANY, 'reports'));
 watch(path.join(COMPANY, 'logs'), (f) => f.endsWith('runs.log') || f.startsWith('collect-'));
-setInterval(() => schedule(0), POLL_MS);                    // polling fallback + vaxta bağlı keçidlər
+setInterval(() => schedule(0), POLL_MS);                    // polling fallback + time-based transitions
 setInterval(() => company.refreshSchedule().then(() => schedule()), 60e3);
 
 // HTTP
@@ -175,6 +175,6 @@ const server = http.createServer(async (req, res) => {
 await company.refreshSchedule();
 await recompute();
 server.listen(PORT, HOST, () => {
-  console.log(`${NAME} → http://${HOST}:${PORT}  (agent: ${state.data.agents.length}, aktiv: ${state.data.kpi.activeNow})`);
-  console.log(`  config: ${fs.existsSync(CONFIG_PATH) ? CONFIG_PATH : 'yoxdur (default-lar)'} · company: ${fs.existsSync(COMPANY) ? COMPANY : 'yoxdur (yalnız session-lar)'}`);
+  console.log(`${NAME} → http://${HOST}:${PORT}  (agents: ${state.data.agents.length}, active: ${state.data.kpi.activeNow})`);
+  console.log(`  config: ${fs.existsSync(CONFIG_PATH) ? CONFIG_PATH : 'none (defaults)'} · company: ${fs.existsSync(COMPANY) ? COMPANY : 'none (sessions only)'}`);
 });

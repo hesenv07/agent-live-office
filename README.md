@@ -8,8 +8,6 @@ A live 3D office for your [Claude Code](https://claude.com/claude-code) agents. 
 - **Read-only and local.** The server binds to `127.0.0.1`, never writes to `~/.claude`, and only sends short summaries to the browser (tool name, ≤80-char description, file name). Strings that look like tokens or keys are masked.
 - **No build step.** Plain ES modules + three.js, served by a tiny Node server.
 
-> The in-app UI text is in Azerbaijani.
-
 ## Quick start
 
 Requires **Node 22+**.
@@ -73,7 +71,7 @@ my-agent-company/
 │   └── <dept>/                 # one folder = one room (folders starting with _ are ignored)
 │       ├── office.json         # room name, color, staff, schedule
 │       └── state/
-│           ├── STATE.md        # "**Missiya:** …" line + current-work section shown in the room panel
+│           ├── STATE.md        # "**Mission:** …" line + "## Current work" section shown in the room panel
 │           └── INBOX.md        # list items are counted as inbox
 ├── reports/*.md                # newest report shown on the wallboard / room panels
 ├── logs/runs.log               # "YYYY-MM-DD HH:MM <job> exit=0 error=False turns=12"
@@ -113,7 +111,7 @@ Drag to pan, right-drag or two fingers to rotate, wheel or pinch to zoom. WASD /
 
 ## Project layout
 
-`server/` (config, sessions, company, departments, redact) · `public/js/` (scene, rooms, characters, trips, layout, ui, wallboard, …) · `public/models/` (CC0 3D models, see [LICENSES.md](public/models/LICENSES.md)) · `scripts/` (Playwright screenshots and checks; `npm install` with dev deps first) · [docs/NOTES.az.md](docs/NOTES.az.md) (design notes, Azerbaijani).
+`server/` (config, sessions, company, departments, redact) · `public/js/` (scene, rooms, characters, trips, layout, ui, wallboard, …) · `public/models/` (CC0 3D models, see [LICENSES.md](public/models/LICENSES.md)) · `scripts/` (Playwright screenshots and checks; `npm install` with dev deps first).
 
 ## License
 

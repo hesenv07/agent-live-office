@@ -1,4 +1,4 @@
-// Yaxın plan: node scripts/closeup.mjs <agentIdSubstr|x,z> <dist> <out>
+// Close-up: node scripts/closeup.mjs <agentIdSubstr|x,z> <dist> <out>
 import { chromium } from 'playwright';
 const [who, dist = '7', out = 'screenshots/closeup.png', az] = process.argv.slice(2);
 const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.5 });
